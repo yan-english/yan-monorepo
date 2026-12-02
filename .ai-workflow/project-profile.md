@@ -1,0 +1,47 @@
+# Project Profile — Yan Flashcards
+
+Last inspected 2026-12-02. **Observed** means confirmed in local files. **Documented** means stated in repository documentation. **Not run** means a command was inspected without being executed. **Unverified** means the repository evidence does not establish the policy or behavior.
+
+## Project and source map
+
+| Area | Evidence | Status |
+| --- | --- | --- |
+| Product | Yan Flashcards consists of a browser application and an API. The current web routes cover sign-in, sign-up, and home. [README](../README.md), [web routes](../packages/yan-web/src/routers/index.tsx) | Documented name and purpose. Observed routes. |
+| Workspace | The pnpm workspace includes `packages/*` and contains the TypeScript packages `yan-web` and `yan-api`. [Workspace](../pnpm-workspace.yaml), [root scripts](../package.json), [lockfile](../pnpm-lock.yaml) | Observed |
+| Web | React 18, Vite, React Router, Material UI, and Axios. The entry point renders the auth provider, theme, and routes through `App`. The Axios client currently targets `http://localhost:3000/api`. [Manifest](../packages/yan-web/package.json), [entry point](../packages/yan-web/src/main.tsx), [App](../packages/yan-web/src/App.tsx), [HTTP client](../packages/yan-web/src/config/axios.ts) | Observed |
+| API | NestJS 10 starts on port 3000 with the `/api` prefix. The `identify` module uses Nest CQRS handlers, domain entities, repository ports, and TypeORM persistence for users, roles, and permissions. [Manifest](../packages/yan-api/package.json), [bootstrap](../packages/yan-api/src/main.ts), [API module](../packages/yan-api/src/app.module.ts), [identify module](../packages/yan-api/src/modules/identify/identify.module.ts), [module source](../packages/yan-api/src/modules/identify/) | Observed |
+| Local data services | PostgreSQL via TypeORM and a Redis-backed cache. The root Compose file defines both services. The API bootstrap queries roles and caches permissions. [Compose](../docker-compose.yml), [database module](../packages/yan-api/src/modules/identify/infrastructure/database/config/db/database.module.ts), [migrations](../packages/yan-api/src/modules/identify/infrastructure/database/migrations/), [seeds](../packages/yan-api/src/modules/identify/infrastructure/database/seeds/), [cache service](../packages/yan-api/src/commons/third-party/redis/redis.service.ts) | Observed configuration and code |
+
+## Documentation, contracts, and conventions
+
+- **Engineering guidance.** Follow the [coding conventions](../docs/engineering/coding-conventions.md) and [testing strategy](../docs/engineering/testing-strategy.md). The [engineering baseline](../docs/engineering/engineering-baseline.md) records dated verification results, approved authentication direction, and prioritized future tasks.
+- **Setup and toolchain.** The README documents Node 16+, pnpm 8+, Docker, and local startup. CI uses Node 20 and pnpm 8.15.8. Match the CI versions when reproducing its checks. [README](../README.md), [CI](../.github/workflows/verify.yml), [API environment template](../packages/yan-api/.env.example)
+- **HTTP contracts.** Read the controllers and DTOs alongside their web callers. Swagger generates docs at runtime for `/docs`. The checked-in OpenAPI JSON is empty. [Controllers and DTOs](../packages/yan-api/src/modules/identify/application/), [web API callers](../packages/yan-web/src/api/), [Swagger setup](../packages/yan-api/src/swagger.config.ts), [OpenAPI JSON](../packages/yan-api/swagger-spec.json)
+- **Code and build conventions.** Follow each package's configuration for compilation and linting. The API also has its own Prettier settings. [Nest CLI](../packages/yan-api/nest-cli.json), [API TypeScript](../packages/yan-api/tsconfig.build.json), [API ESLint](../packages/yan-api/.eslintrc.js), [API Prettier](../packages/yan-api/.prettierrc), [Vite](../packages/yan-web/vite.config.ts), [web TypeScript](../packages/yan-web/tsconfig.json), [web ESLint](../packages/yan-web/eslint.config.js)
+- **Repository guidance.** Root `AGENTS.md` is the Codex entry point. Separate contribution guidance, architecture decision records, and package-level `AGENTS.md` files were not found. GitHub templates document what evidence to include in bug reports, feature requests, and pull requests. [AGENTS.md](../AGENTS.md), [bug template](../.github/ISSUE_TEMPLATE/bug_report.md), [feature template](../.github/ISSUE_TEMPLATE/feature_request.md), [pull request template](../.github/pull_request_template.md)
+
+## Commands and verification
+
+Commands below run from the workspace root unless noted. The [engineering baseline](../docs/engineering/engineering-baseline.md#current-verification) records the dated local build, lint, and targeted unit-check results.
+
+| Purpose | Command and source | Prerequisites and effects | Status |
+| --- | --- | --- | --- |
+| Build | `pnpm run api:build` and `pnpm run web:build`. [Root scripts](../package.json) | Installed dependencies. The API runs `nest build`. The web build runs `tsc -b` and then Vite. Both write build artifacts. | See engineering baseline |
+| Lint | `pnpm run lint` invokes both packages. For a check without fixes, the API ESLint invocation is `pnpm --filter yan-api exec eslint "{src,apps,libs,test}/**/*.ts"`. Use `pnpm --filter yan-web run lint` for web. [Root scripts](../package.json), [API scripts](../packages/yan-api/package.json), [web scripts](../packages/yan-web/package.json) | The standard root command includes the API's `--fix` and can rewrite source files. | See engineering baseline for check-only results |
+| API unit tests | `pnpm --filter yan-api run test`. [Jest config](../packages/yan-api/src/jest.config.ts), [controller spec](../packages/yan-api/src/app.controller.spec.ts) | The checked-in unit test builds a Nest testing module with `AppController` and `AppService` and asserts the hello response. | See engineering baseline for the targeted Jest run |
+| API end-to-end test | `pnpm --filter yan-api run test:e2e`. [Jest config](../packages/yan-api/test/jest-e2e.json), [Supertest spec](../packages/yan-api/test/app.e2e-spec.ts), [API module](../packages/yan-api/src/app.module.ts) | The spec boots the full `AppModule` and asserts `GET /`. Confirm the target database and cache settings before running. | Not run |
+| Workspace tests | `pnpm run test`. [Root scripts](../package.json), [web manifest](../packages/yan-web/package.json), [CI](../.github/workflows/verify.yml) | The script calls API tests and then a web `test` script that the web manifest does not define. CI's test step is commented out. | Observed configuration gap |
+| Local development | `pnpm run api:dev` and `pnpm run web:dev`. [Root scripts](../package.json), [README](../README.md), [Compose](../docker-compose.yml) | The API needs environment configuration and data services. `init-data:seed` and `permissions:update` drop the schema before migrating and seeding. Confirm the target and obtain explicit authorization before a schema drop. [API scripts](../packages/yan-api/package.json) | Not run |
+
+## Workflow, authority, and delivery
+
+- Codex uses root `AGENTS.md` and discovers repository skills in `.agents/skills/`. Apply the feature, bug investigation, or code review skill when relevant. Check delegation capability in each relevant session. Default to one agent and verify safe ownership or isolation before parallel writes. [AGENTS.md](../AGENTS.md), [skills](../.agents/skills/), [runtime check](framework/core/runtime-capability-check.md), [orchestration rules](framework/core/agent-orchestration.md), [handoff template](framework/templates/agent-handoff-template.md)
+- Accept the developer's request or referenced ticket as the requirement source and verify material assumptions against the repository. Obtain approval for the current implementation plan before product changes and explicit authorization for privileged operations or remote delivery. Select verification and review by risk. [Request validation](framework/core/request-validation.md), [decision rules](framework/core/decision-authority.md), [quality gates](framework/core/quality-gates.md)
+- Analysis CI runs lint on pushes and pull requests targeting `main`. Release CI publishes API and web images to GitHub Container Registry on a published release or manual dispatch. Kubernetes manifests describe deployments and services. Live environments, remote checks, and branch protection settings are unverified. [Analysis CI](../.github/workflows/verify.yml), [release CI](../.github/workflows/release.yml), [Kubernetes manifests](../k8s/)
+
+## Important open decisions
+
+- **Verification baseline.** Which automated checks should be required for merge, and which isolated PostgreSQL and Redis environment is approved for API integration and end-to-end tests? The repository records lint in CI and provides no active workspace-wide test gate. [Analysis CI](../.github/workflows/verify.yml), [API end-to-end spec](../packages/yan-api/test/app.e2e-spec.ts)
+- **Release authority.** Who approves production changes and what rollback process applies? Resolve with the owner when production delivery is in scope. [Release workflow](../.github/workflows/release.yml), [Kubernetes manifests](../k8s/)
+
+Initialization can proceed under the shared defaults. Refresh the profile when durable project facts change or the developer requests an update. [Project profile maintenance](framework/core/project-profile-maintenance.md)
