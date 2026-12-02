@@ -21,6 +21,7 @@ import { UserRoleEntity } from './infrastructure/database/entities/user-role.ent
 import { LoginHandler } from './application/user/command/login/login.handler';
 import { LoginHttpController } from './application/user/command/login/login.http.controller';
 import { JwtModule } from '@nestjs/jwt';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { IdentifyDomainService } from './domain/identify.domain-service';
 import { JwtService } from './domain/jwt.service';
 import { CacheModule } from '@nestjs/cache-manager';
@@ -31,9 +32,7 @@ import { GetListRolesHttpController } from './application/role/query/get-list-ro
 import { GetUserInfoHttpController } from './application/user/query/get-user-info/get-user-info.http.controller';
 import { GetUserInfoHandler } from './application/user/query/get-user-info/get-user-info.handler';
 import { GetPermissionsHandler } from './application/permission/command/get-permissions/get-permissions.handler';
-import {
-  GetPermissionsHttpController,
-} from './application/permission/command/get-permissions/get-permissions.http.controller';
+import { GetPermissionsHttpController } from './application/permission/command/get-permissions/get-permissions.http.controller';
 import { GetListUsersHttpController } from './application/user/query/get-list-users/get-list-users.http.controller';
 import { GetListUsersHandler } from './application/user/query/get-list-users/get-list-users.handler';
 import { RefreshTokenHttpController } from './application/user/command/refresh-token/refresh-token.http.controller';
@@ -59,7 +58,6 @@ const commandHandlers: Provider[] = [
   CreateRoleHandler,
   LoginHandler,
   RefreshTokenHandler,
-
 ];
 const queryHandlers: Provider[] = [
   GetListRolesHandler,
@@ -93,9 +91,13 @@ const controllers: Type[] = [
       RolePermissionEntity,
       UserRoleEntity,
     ] as any),
-    JwtModule.register({
-      secret: process.env.JWT_SECRET || 'yan-flashcards', // Replace with an environment variable in production
-      signOptions: { expiresIn: process.env.JWT_EXPIRES_IN || '10h' }, // Example expiration time
+    JwtModule.registerAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        secret: config.getOrThrow<string>('JWT_SECRET'),
+        signOptions: { expiresIn: config.getOrThrow<string>('JWT_EXPIRES_IN') },
+      }),
     }),
   ],
   controllers: [...controllers],

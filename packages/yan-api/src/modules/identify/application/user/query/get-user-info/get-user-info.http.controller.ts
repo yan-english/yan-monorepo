@@ -14,11 +14,11 @@ export class GetUserInfoHttpController {
   async getUserInfoById(
     @Param('id') id: string,
   ): Promise<BaseResponse<GetUserInfoResponseDto>> {
-    this.logger.log(`GetUserInfo request received for ID: ${id}`);
+    this.logger.log('GetUserInfo request received');
 
     const data = await this.queryBus.execute(new GetUserInfoQuery(id));
 
-    this.logger.log(`User info retrieved successfully for ID: ${id}`);
+    this.logger.log('User info retrieved successfully');
 
     return new BaseResponse<GetUserInfoResponseDto>(
       '',

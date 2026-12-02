@@ -1,10 +1,14 @@
-import { Body, ConflictException, Controller, Logger, Post } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Logger,
+  Post,
+} from '@nestjs/common';
 import { CommandBus } from '@nestjs/cqrs';
 import { CreateUserRequestDto } from './create-user.request.dto';
 import { CreateUserCommand } from './create-user.command';
-import { match, Result } from 'oxide.ts';
 import { Id } from '../../../../domain/value-objects/id.vo';
-import { UserAlreadyExistsException } from '../../../../domain/exceptions/user-exists.exception';
 import { BaseResponse } from '../../../../../../commons/application/base-reponse.dto';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 
@@ -16,37 +20,35 @@ export class CreateUserHttpController {
   constructor(private readonly commandBus: CommandBus) {}
 
   @Post()
-  @ApiOperation({ summary: 'Create a new user' })
+  @ApiOperation({
+    summary: 'Register a new user with the standard role',
+    description:
+      'Send intent "register". A roles array is accepted for legacy registration requests without intent. The server assigns the role.',
+  })
   @ApiResponse({ status: 201, description: 'User created successfully' })
+  @ApiResponse({ status: 400, description: 'Registration intent required' })
   @ApiResponse({ status: 409, description: 'User already exists' })
+  @ApiResponse({ status: 503, description: 'Registration unavailable' })
   async createUser(
     @Body() createUserRequestDto: CreateUserRequestDto,
+    @Body('roles') legacyRoles?: unknown,
   ): Promise<BaseResponse<Id>> {
-    this.logger.log(
-      'CreateUser request received with body: ',
-      createUserRequestDto,
-    );
+    this.logger.log('CreateUser request received');
 
-    const result: Result<Id, UserAlreadyExistsException> =
-      await this.commandBus.execute(
-        new CreateUserCommand(createUserRequestDto),
-      );
+    const intent = createUserRequestDto?.intent;
+    if (
+      intent !== 'register' &&
+      (intent !== undefined || !Array.isArray(legacyRoles))
+    ) {
+      throw new BadRequestException('Registration intent required');
+    }
+
+    const id: Id = await this.commandBus.execute(
+      new CreateUserCommand(createUserRequestDto),
+    );
 
     this.logger.log('CreateUser command executed');
 
-    // Decide what to return based on the result (apply matching pattern)
-    return match(result, {
-      Ok: (id: Id) => {
-        return new BaseResponse<Id>('', 'User created successfully', id);
-      },
-      Err: (error): BaseResponse<any> => {
-        if (error instanceof UserAlreadyExistsException) {
-          this.logger.warn('User already exists: ' + error.message);
-          throw new ConflictException(error.message);
-        }
-        this.logger.error('Error creating user: ', error);
-        throw error;
-      },
-    });
+    return new BaseResponse<Id>('', 'User created successfully', id);
   }
 }

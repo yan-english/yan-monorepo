@@ -73,7 +73,6 @@ const SignUpPage: React.FC = () => {
                 lastName: formData.lastName,
                 email: formData.email,
                 password: formData.password,
-                roles: ['User']
             });
 
             enqueueSnackbar('Successfully registered!', { variant: 'success' });

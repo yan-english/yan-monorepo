@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateUserRequestDto {
   @ApiProperty({
@@ -14,9 +14,9 @@ export class CreateUserRequestDto {
   })
   readonly password: string;
 
-  @ApiProperty({
-    description: 'List of role IDs associated with the user',
-    example: ['role1', 'role2'],
+  @ApiPropertyOptional({
+    description: 'Required for registration requests from new clients',
+    enum: ['register'],
   })
-  readonly roles: string[];
+  readonly intent?: 'register';
 }

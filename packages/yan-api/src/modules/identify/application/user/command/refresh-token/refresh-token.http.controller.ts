@@ -1,4 +1,10 @@
-import { Body, Controller, Logger, Post, UnauthorizedException } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Logger,
+  Post,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { CommandBus } from '@nestjs/cqrs';
 import { RefreshTokenCommand } from './refresh-token.command';
 import { BaseResponse } from '../../../../../../commons/application/base-reponse.dto';
@@ -20,14 +26,24 @@ export class RefreshTokenHttpController {
   @ApiOperation({ summary: 'Refresh access token' })
   @ApiResponse({ status: 200, description: 'Tokens refreshed successfully' })
   @ApiResponse({ status: 401, description: 'Invalid refresh token' })
-  async refreshToken(@Body() refreshTokenRequestDto: RefreshTokenRequestDto): Promise<BaseResponse<LoginResponse>> {
+  async refreshToken(
+    @Body() refreshTokenRequestDto: RefreshTokenRequestDto,
+  ): Promise<BaseResponse<LoginResponse>> {
     this.logger.log('Refresh token request received');
 
     try {
-      const result = await this.commandBus.execute(new RefreshTokenCommand(refreshTokenRequestDto.refreshToken));
-      return new BaseResponse<LoginResponse>('', 'Tokens refreshed successfully', result);
+      const result = await this.commandBus.execute(
+        new RefreshTokenCommand(refreshTokenRequestDto.refreshToken),
+      );
+      return new BaseResponse<LoginResponse>(
+        '',
+        'Tokens refreshed successfully',
+        result,
+      );
     } catch (error) {
-      this.logger.error('Error refreshing token: ', error);
+      if (!(error instanceof UnauthorizedException)) {
+        this.logger.error('Error refreshing token');
+      }
       throw new UnauthorizedException('Invalid refresh token');
     }
   }

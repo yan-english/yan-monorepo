@@ -3,7 +3,6 @@ export interface SignUpData {
     lastName: string;
     email: string;
     password: string;
-    roles: string[];
 }
 
 export interface AuthTokens {

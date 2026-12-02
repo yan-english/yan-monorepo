@@ -44,10 +44,7 @@ export class GetListUsersHttpController {
     type: BaseResponse,
   })
   async getUsers(@Query() getListUsersDto: GetListUsersRequestDto) {
-    this.logger.log(
-      'GetListUsers request received with query: ',
-      getListUsersDto,
-    );
+    this.logger.log('GetListUsers request received');
 
     const result = await this.queryBus.execute(
       new GetListUsersQuery(getListUsersDto),

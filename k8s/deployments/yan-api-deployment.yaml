@@ -17,5 +17,11 @@ spec:
       containers:
         - name: yan-api
           image: yan-api:latest
+          env:
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: yan-api-jwt
+                  key: JWT_SECRET
           ports:
             - containerPort: 3000

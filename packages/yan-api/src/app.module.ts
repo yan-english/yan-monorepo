@@ -1,4 +1,9 @@
-import { MiddlewareConsumer, Module, NestModule, RequestMethod } from '@nestjs/common';
+import {
+  MiddlewareConsumer,
+  Module,
+  NestModule,
+  RequestMethod,
+} from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { IdentifyModule } from './modules/identify/identify.module';
@@ -9,15 +14,17 @@ import { CacheModule } from '@nestjs/cache-manager';
 import { RedisClientOptions } from 'redis';
 import { IdentifyMiddleware } from './commons/application/identify.middleware';
 import { RoleCacheService } from './commons/third-party/redis/redis.service';
+import { validateJwtEnvironment } from './modules/identify/infrastructure/config/jwt.configuration';
 
 const modules = [IdentifyModule, DatabaseModule];
 
 @Module({
   imports: [
-    ...modules,
     ConfigModule.forRoot({
       isGlobal: true,
+      validate: validateJwtEnvironment,
     }),
+    ...modules,
     CacheModule.register(<RedisClientOptions>{
       store: redisStore,
       host: 'localhost',

@@ -60,8 +60,8 @@ export class IdentifyMiddleware implements NestMiddleware {
         return res.status(403).send('Forbidden');
       }
       next();
-    } catch (error) {
-      this.logger.error(error);
+    } catch {
+      this.logger.warn('Request authentication failed');
 
       return res.status(401).send('Unauthorized');
     }

@@ -24,7 +24,7 @@ export class LoginHttpController {
   async login(
     @Body() body: LoginRequestDto,
   ): Promise<BaseResponse<LoginResponse>> {
-    this.logger.log('Login request received with body: ', body);
+    this.logger.log('Login request received');
 
     const data: LoginResponse = await this.commandBus.execute(
       new LoginCommand(body),

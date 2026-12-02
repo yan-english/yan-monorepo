@@ -1,14 +1,18 @@
-import { FindManyOptions, Like, Repository } from 'typeorm';
+import { FindManyOptions, Like, QueryFailedError, Repository } from 'typeorm';
 import { UserRepositoryPort } from '../../../application/user/user.repository.port';
 import { User } from '../../../domain/entities/user';
 import { UserEntity } from '../entities/user.entity';
 import { UserMapper } from '../../../mapper/user.mapper';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Inject, Logger } from '@nestjs/common';
-import { ROLE_REPOSITORY } from '../../di/role.di-tokens';
-import { RoleRepository } from './role.repository';
+import {
+  ConflictException,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { UserRoleEntity } from '../entities/user-role.entity';
+import { RoleEntity } from '../entities/role.entity';
 import { GetListUsersQuery } from '../../../application/user/query/get-list-users/get-list-users.query';
+import { Id } from '../../../domain/value-objects/id.vo';
 
 export class UserRepository implements UserRepositoryPort {
   private readonly logger = new Logger(UserRepository.name);
@@ -16,38 +20,51 @@ export class UserRepository implements UserRepositoryPort {
   constructor(
     @InjectRepository(UserEntity as any)
     private readonly userRepository: Repository<UserEntity>,
-    @Inject(ROLE_REPOSITORY)
-    private readonly roleRepository: RoleRepository,
   ) {}
 
-  async createUser(entity: User): Promise<void> {
-    this.logger.log('Creating user with data: ', entity);
+  async createUser(entity: User, roleId: Id): Promise<void> {
+    this.logger.log('Creating user');
     const mapper = new UserMapper();
     const user: UserEntity = mapper.toPersistence(entity);
-    const roles = await this.roleRepository.findBy(entity.getRoles());
-    user.userRoles = roles.map((role) => {
-      const userRole = new UserRoleEntity();
-      userRole.role = role;
-      userRole.user = user;
-      return userRole;
-    });
-    await this.userRepository.save(user);
+    const userRole = new UserRoleEntity();
+    userRole.role = new RoleEntity({ id: roleId.getValue() });
+    userRole.user = user;
+    user.userRoles = [userRole];
+
+    try {
+      await this.userRepository.save(user);
+    } catch (error) {
+      if (error instanceof QueryFailedError) {
+        const { code, constraint } = error.driverError as Error & {
+          code?: string;
+          constraint?: string;
+        };
+        if (code === '23505' && constraint === 'users_email_key') {
+          throw new ConflictException('User already exists');
+        }
+        if (code === '23503' && constraint === 'user_roles_role_id_fkey') {
+          this.logger.error('Standard registration role is unavailable');
+          throw new ServiceUnavailableException(
+            'Registration is temporarily unavailable',
+          );
+        }
+      }
+      throw error;
+    }
     this.logger.log('User created successfully with ID: ', user.id);
   }
 
   async findByEmail(email: string): Promise<UserEntity> {
-    this.logger.log('Finding user by email: ', email);
-    const user = await this.userRepository.findOne({
+    this.logger.debug('Finding user by email');
+    return this.userRepository.findOne({
       where: { email },
       relations: ['userRoles', 'userRoles.role'],
     });
-    this.logger.log('User found: ', user);
-    return user;
   }
 
   async findOneById(id: string): Promise<UserEntity> {
-    this.logger.log('Finding user by ID: ', id);
-    const user = await this.userRepository.findOne({
+    this.logger.debug('Finding user by ID');
+    return this.userRepository.findOne({
       where: { id: id },
       relations: [
         'userRoles',
@@ -56,12 +73,10 @@ export class UserRepository implements UserRepositoryPort {
         'userRoles.role.rolePermissions.permission',
       ],
     });
-    this.logger.log('User found: ', user);
-    return user;
   }
 
   async findAll(query: GetListUsersQuery): Promise<any> {
-    this.logger.log('Finding all users with query: ', query);
+    this.logger.debug('Finding users');
     const { page, limit, sort, text } = query;
     const skip = (page - 1) * limit;
 
@@ -76,7 +91,7 @@ export class UserRepository implements UserRepositoryPort {
     };
 
     const [data, count] = await this.userRepository.findAndCount(options);
-    this.logger.log('Users found: ', { data, count });
+    this.logger.log('Users found', { count });
     return { data, count };
   }
 }

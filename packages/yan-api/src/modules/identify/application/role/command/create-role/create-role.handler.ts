@@ -6,6 +6,7 @@ import { BadRequestException, Inject, Logger } from '@nestjs/common';
 import { ROLE_REPOSITORY } from '../../../../infrastructure/di/role.di-tokens';
 import { Cache, CACHE_MANAGER } from '@nestjs/cache-manager';
 import { RoleEntity } from '../../../../infrastructure/database/entities/role.entity';
+import { STANDARD_USER_ROLE } from '../../../../domain/standard-role';
 import {
   PERMISSION_EXPIRATION,
   PERMISSIONS_PREFIX,
@@ -22,6 +23,13 @@ export class CreateRoleHandler implements ICommandHandler<CreateRoleCommand> {
   ) {}
 
   async execute(command: CreateRoleCommand) {
+    if (typeof command.name !== 'string') {
+      throw new BadRequestException('Role name must be a string');
+    }
+    if (command.name === STANDARD_USER_ROLE) {
+      throw new BadRequestException('Role name is reserved');
+    }
+
     this.logger.log('Executing CreateRoleCommand with data: ', command);
 
     const role = Role.create(

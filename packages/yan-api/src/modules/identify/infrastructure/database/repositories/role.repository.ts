@@ -4,7 +4,6 @@ import { RoleEntity } from '../entities/role.entity';
 import {
   FindManyOptions,
   FindOptionsOrderValue,
-  In,
   Like,
   Repository,
 } from 'typeorm';
@@ -45,22 +44,13 @@ export class RoleRepository implements RoleRepositoryPort {
   }
 
   async findByName(name: string): Promise<Role> {
-    this.logger.log('Finding role by name: ', name);
+    this.logger.debug('Finding role by name');
     const roleEntity = await this.roleRepository.findOne({
       where: { name },
       relations: ['rolePermissions', 'rolePermissions.permission'],
     });
     const roleMapper = new RoleMapper();
-    const role = roleEntity ? roleMapper.toDomain(roleEntity) : null;
-    this.logger.log('Role found: ', role);
-    return role;
-  }
-
-  async findBy(listName: string[]): Promise<RoleEntity[]> {
-    this.logger.log('Finding roles by names: ', listName);
-    const roles = await this.roleRepository.findBy({ name: In(listName) });
-    this.logger.log('Roles found: ', roles);
-    return roles;
+    return roleEntity ? roleMapper.toDomain(roleEntity) : null;
   }
 
   async findAll(query: GetListRolesQuery): Promise<any> {

@@ -18,7 +18,8 @@ dotenv.config({ path: path.join(__dirname, '../../../.env') });
           database: process.env.DATABASE_NAME || 'yan-flashcards',
           username: process.env.DATABASE_USERNAME || 'user',
           password: process.env.DATABASE_PASSWORD || 'password',
-          logging: ['query', 'error'],
+          // TypeORM query and query error logs can include password hashes and salts.
+          logging: false,
           autoLoadEntities: true,
           ssl: process.env.DATABASE_SSL === 'true',
           namingStrategy: new SnakeNamingStrategy(),

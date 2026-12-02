@@ -9,10 +9,6 @@ export const useAuth = () => {
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    const setUserInStorage = useCallback((user: User) => {
-        console.log('Setting user in storage:', user);
-    }, []);
-
     const getUserFromStorage = useCallback(() => {
         const userData = localStorage.getItem('user_data');
         return userData ? JSON.parse(userData) : null;
@@ -43,7 +39,6 @@ export const useAuth = () => {
             const { tokens, user } = await signIn(email, password);
             authStorage.setTokens(tokens);
             setUser(user);
-            setUserInStorage(user);
             return user;
         } catch (err: unknown) {
             authStorage.clearTokens();
@@ -56,7 +51,7 @@ export const useAuth = () => {
         } finally {
             setIsLoading(false);
         }
-    }, [setUserInStorage]);
+    }, []);
 
     const handleSignUp = useCallback(async (data: SignUpData) => {
         setIsLoading(true);
@@ -82,8 +77,8 @@ export const useAuth = () => {
             if (refreshToken) {
                 await signOut(refreshToken);
             }
-        } catch (err) {
-            console.error('Error during sign out:', err);
+        } catch {
+            console.error('Error during sign out');
         } finally {
             authStorage.clearTokens();
             setUser(null);

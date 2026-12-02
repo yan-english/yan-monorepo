@@ -16,23 +16,14 @@ export class GetUserInfoHandler implements IQueryHandler<GetUserInfoQuery> {
   ) {}
 
   async execute(query: GetUserInfoQuery): Promise<GetUserInfoResponseDto> {
-    this.logger.log('Executing GetUserInfoQuery with data: ', query);
-    this.logger.debug('Query parameters: ' + JSON.stringify(query));
-
     const userEntity = await this.userRepository.findOneById(query.id);
 
     if (!userEntity) {
-      this.logger.warn(`User with ID ${query.id} not found`);
+      this.logger.warn('User not found');
       throw new NotFoundException(`User with ID ${query.id} not found`);
     }
 
-    this.logger.debug('User entity retrieved: ' + JSON.stringify(userEntity));
-
     const userMapper = new UserMapper();
-    const userInfo = userMapper.toResponseUserInfo(userEntity);
-
-    this.logger.log('User info retrieved successfully for ID: ' + query.id);
-
-    return userInfo;
+    return userMapper.toResponseUserInfo(userEntity);
   }
 }

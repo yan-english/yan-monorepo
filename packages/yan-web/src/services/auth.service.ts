@@ -1,4 +1,5 @@
 import axiosInstance from '../config/axios';
+import {signUp} from '../api/authApi';
 import {AuthTokens, SignInResponse, SignUpData, User} from "../types/auth.type";
 
 const TOKEN_STORAGE_KEY = {
@@ -9,8 +10,7 @@ const TOKEN_STORAGE_KEY = {
 
 export class AuthService {
     static async signUp(data: SignUpData): Promise<void> {
-        const response = await axiosInstance.post('/auth/signup', data);
-        return response.data;
+        return signUp(data);
     }
 
     static async signIn(email: string, password: string): Promise<SignInResponse> {
@@ -60,8 +60,8 @@ export class AuthService {
             if (refreshToken) {
                 await axiosInstance.post('/auth/signout', { refreshToken });
             }
-        } catch (error) {
-            console.error('Error during sign out:', error);
+        } catch {
+            console.error('Error during sign out');
         } finally {
             this.clearAuth();
             window.location.href = '/signin';

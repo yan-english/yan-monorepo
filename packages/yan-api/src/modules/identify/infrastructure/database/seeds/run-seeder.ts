@@ -28,4 +28,4 @@ const runSeeder = async () => {
   console.log('User has been seeded!');
 };
 
-runSeeder().catch((error) => console.error('Error running seeder:', error));
+runSeeder().catch(() => console.error('Error running seeder'));

@@ -3,12 +3,18 @@ import axiosInstance from '../config/axios';
 import {AuthTokens, SignUpData} from '../types/auth.type';
 
 export const signIn = async (email: string, password: string) => {
-    const response = await axiosInstance.post('/users', { email, password });
+    const response = await axiosInstance.post('/auth/login', { email, password });
     return response.data;
 };
 
-export const signUp = async (data: SignUpData) => {
-    const response = await axiosInstance.post('/auth/login', data);
+export const signUp = async ({ firstName, lastName, email, password }: SignUpData) => {
+    const response = await axiosInstance.post('/users', {
+        firstName,
+        lastName,
+        email,
+        password,
+        intent: 'register',
+    });
     return response.data;
 };
 
