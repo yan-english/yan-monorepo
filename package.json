@@ -9,8 +9,11 @@
     "web:build": "pnpm --filter yan-web run build",
     "api:dev": "pnpm --filter yan-api run start:dev",
     "api:build": "pnpm --filter yan-api run build",
+    "build": "pnpm run api:build && pnpm run web:build",
     "lint": "pnpm --filter yan-api run lint && pnpm --filter yan-web run lint",
-    "test": "pnpm --filter yan-api run test && pnpm --filter yan-web run test"
+    "typecheck": "pnpm --filter yan-api run typecheck && pnpm --filter yan-web run typecheck",
+    "test": "pnpm --filter yan-api run test && pnpm --filter yan-web run test",
+    "verify": "pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build"
   },
   "keywords": [],
   "author": "",
