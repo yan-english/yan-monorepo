@@ -8,8 +8,9 @@
 
 - **Task ID / role:**
 - **Phase and approved plan/version:** Read-only planning or approved implementation; no implementation before explicit plan approval. Include relevant repository/module testing policies and ownership.
-- **Goal and independently checkable acceptance criteria:**
+- **Goal and independently checkable acceptance criteria:** Include the relevant approved current/expected behavior, business rules, edge cases, scope/non-goals and material owner decisions, with criterion IDs and source references. Distinguish unresolved choices; escalate them rather than inventing behavior.
 - **Relevant scenario IDs and expected behavior:** preconditions/input, action and expected outcome in an appropriate format, planned test levels/methods, and evidence needed; only for applicable work.
+- **Planned test implementation and coverage ownership:** Relevant production paths, scenario IDs, test files/suites to reuse/extend/create, assertions and fixtures, applicable coverage policy/metric/scope/threshold, measurement commands and baseline/gaps if known. Escalate material scope or policy changes; no invented threshold.
 - **Inputs:** Ticket/requirements, approved API or data contract and version/path, relevant source files. Distinguish confirmed requirements from user-reported hypotheses and unresolved decisions; do not delegate an unapproved business choice.
 - **Project context to carry forward:** Relevant README/module instructions, conventions, tests and environment constraints. Do not assume the subagent inherits the main agent's context or active skill.
 
@@ -32,6 +33,7 @@
 - **Outcome:** Reported / Blocked (the coordinator alone may mark Verified).
 - **Changed files or read-only findings:** Paths, relevant diff/lines.
 - **Acceptance criteria addressed:** Evidence for each relevant criterion; map applicable scenario IDs to actual assertion/test or check reference, level, automated/manual method, retained/one-time coverage, status and gaps. Propose new scenarios when evidence warrants; do not silently change approved expected behavior.
+- **Test changes and coverage results:** Actual test-code changes versus plan, applicable measured metric/scope/threshold, comparable baseline if available, report reference, status and shortfalls. Distinguish component results from integrated coverage gates owned by the coordinator.
 - **Checks actually run:** Exact command, environment, Passed / Failed / Blocked / Not run / Not applicable.
 - **Risks, assumptions, proposed contract changes, and approvals needed:**
 

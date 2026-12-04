@@ -17,22 +17,27 @@
 
 - **Source:** User prompt / pasted ticket / referenced path / issue link (record actual source).
 - **Type:** Feature / Bug / Review / Investigation / Cleanup / Other.
-- **Requested outcome and scope:** Short plain-English summary, faithful to the source.
+- **Requested outcome and scope:** Plain-English summary, faithful to the source; expand in Requirement Analysis below.
 - **Action authorized by the request:** Read-only / Plan preparation awaiting implementation approval / Approved scoped implementation / Other explicitly authorized action.
 - **Affected behavior and non-goals:** Record only if relevant.
 - **User-suggested cause or implementation:** Label as reported/proposed, not proven or automatically selected.
 
-## Requirements and evidence
+## Requirement Analysis (before technical solution)
 
-| Item | Expected observable behavior or requirement | Basis |
+Use the relevant dimensions from [Request Validation](../core/request-validation.md#requirement-analysis-for-the-developer). Write so a developer who has not read the ticket can understand the requirement independently of the implementation design. Expand material rules and edge cases; omit irrelevant fields rather than filling a form.
+
+- **Context and objective:** Problem, affected users/consumers or system, desired outcome and reason if known.
+- **Current behavior and evidence:** Relevant current flow, constraints and gaps; source paths/symbols/contracts/tests or reproduction; distinguish observed, code-derived, reported and unknown behavior.
+- **Expected behavior and business rules:** Explain the proposed user/system flow, rules, state changes, inputs/outputs, permissions and effects as relevant. Use a concrete before/after example, table or diagram when useful.
+- **Edge cases and related flows:** Material exceptions, boundary/failure/recovery cases and existing behavior to preserve; expected outcomes or unresolved rules.
+- **Scope, dependencies and non-goals:** What changes and what remains outside this task; relevant contracts and constraints.
+- **Assumptions, contradictions and decisions:** Distinguish explicit requests, supported existing rules, derived criteria, proposed behavior and unknowns; include evidence, recommendation and concrete decision with consequences where needed. Do not invent approval.
+
+| Criterion | Observable expected behavior | Basis / decision |
 |---|---|---|
-| AC-1 | Derived from source when available | Explicit / Inferred; source path or user statement |
+| AC-1 | Relevant outcome and boundary | Explicit / existing rule / derived candidate / proposed; source or owner decision |
 
-- **Observed current behavior versus reported behavior:** For bugs, distinguish clearly; otherwise omit.
-- **Relevant project conventions and contracts:** Paths or decisions, not pasted tutorials.
-- **Material conflicts and evidence:** Ticket versus code/doc behavior, when relevant; distinguish intended behavior from observed implementation.
-- **Material questions needing a decision:** Include a recommendation and one clear question; otherwise write `None`.
-- **Nonblocking assumptions / unresolved evidence:** Label clearly; never invent approval.
+Keep the same criterion IDs in solution, testing and verification; revise affected sections together when requirements change. A concise task may need only a short integrated explanation rather than this table.
 
 ## Plan and decision boundaries
 
@@ -49,19 +54,22 @@
 
 ## Adaptive testing and evidence plan
 
-- **Per affected repository/module:** Applicable policies, existing tests and coverage gaps, expected coverage thresholds/commands if defined, new/updated tests and regressions.
-- **Verification strategy:** Suitable levels/methods, actual boundaries and dependencies, integration/E2E inclusion or exclusion rationale, data/environment/permissions and required versus optional checks. No fixed test pyramid or BDD format; choose useful scenario representation.
+- **Per affected repository/module:** Applicable policies and sources, existing assertions and regression suites, coverage metric/scope/threshold and contributing suites if defined, baseline/report revision or unknown, uncovered paths and measurement/enforcement commands.
+- **Test implementation:** Changed production paths, scenario IDs, existing tests to reuse/extend and proposed new test locations, key assertions/fixtures and boundaries, retained vs one-time intent, responsible owner. Explain how tests address behavior and coverage gaps; plan baseline measurement and shortfall recovery if needed. No invented threshold or precise forecast.
+- **Verification strategy:** Suitable levels/methods, actual boundaries and dependencies, integration/E2E inclusion or exclusion rationale, data/environment/permissions, execution sequence, required versus optional checks and applicable coverage gates. No fixed test pyramid or BDD format; choose useful scenario representation.
 - **Scenario map:** Stable IDs, relevant criteria/risks, inputs/preconditions/action, expected observable outcomes, test levels/methods and retained/one-time intent; use compact grouped details for large plans.
-| Scenario / criterion or risk | Proposed check and expected outcome | Actual result / environment |
-|---|---|---|
-| AC-1 | Relevant test or review | Not run until executed |
 
-**Approval checkpoint:** Present all material details in a reviewable format, ask for approval/feedback and end the turn without implementing. Revise and present a new version if requested; no repeat approval for routine choices within an approved plan. A read-only task can return findings without implementation approval.
+| Scenario / criterion or risk | Production boundary and expected outcome | Planned test action / suite / assertion | Actual evidence / result |
+|---|---|---|---|
+| S1 / AC-1 | Relevant behavior | Reuse, extend, create or one-time check | Not run until executed |
+
+**Approval checkpoint:** Check that the developer can understand the requirement and evaluate the complete proposed solution, impact, tests/coverage and execution approach without reading the original ticket or raw logs. Present all material details and unresolved decisions in a reviewable format, ask for approval/feedback of the clear scope and end the turn without implementing. Revise and present a new version if requested; no repeat approval for routine choices within an approved plan. A read-only task can return findings without implementation approval.
 
 ## Completion (after execution)
 
 - **Overall result:** Done / Partly done / Blocked (at completion only).
 - **Verification:** Passed / Failed / Blocked / Not run / Not applicable for each significant check.
+- **Test implementation and coverage:** Actual tests versus plan, material deviations, each applicable gate's measured metric/scope/threshold, baseline if comparable, command/report, status and gaps.
 - **Delivery:** Local / PR / CI / release state, only if actually confirmed.
 - **Remaining blocker or approval:** State clearly, or `None`.
 

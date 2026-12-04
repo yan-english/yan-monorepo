@@ -53,6 +53,7 @@ Only mark **Verified** after executing the check in an approved environment and 
 ## 4. Conventions and important constraints
 
 - **Code and architectural conventions:** Not yet inspected.
+- **Testing and coverage policies by repository/module:** Not yet inspected. Reference established suites/test conventions, metric, threshold, scope, contributing suites, documented/enforced policy sources, measurement/enforcement commands and service prerequisites if known. Reference dated baseline evidence separately when available; do not record guesses or continually refresh transient percentages. No universal threshold.
 - **Security, secrets, and environment configuration:** Not yet inspected; never expose secret values.
 - **Shared contracts and owners:** Not yet inspected.
 - **Known constraints / compatibility requirements:** Not yet inspected.

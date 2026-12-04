@@ -28,11 +28,27 @@ A ticket can describe a desired requirement without proving its underlying techn
 
 For small tasks, keep this reasoning in working context; **no mandatory prompt rewrite, confirmation screen, or saved task brief**. For substantial work, the main agent may prepare an optional [task brief](../templates/task-brief-template.md).
 
+### Requirement analysis for the developer
+
+For substantial implementation, present the results of discovery as a **developer-readable Requirement Analysis** at the start of the engineering plan, before the proposed technical solution. Assume the developer may have only referenced a ticket and not read it. Explain the requirement in plain language, not merely a ticket title, copied description, list of files, or acceptance-criteria checklist. Use the actual available source and relevant repository evidence; preserve the requested intent.
+
+Choose the depth and representation appropriate to the task:
+
+- **Problem and goal:** Explain the business or engineering context, affected actors/consumers, why the change is needed (if known), and the requested outcome. For technical tasks without a user journey, explain the affected system behavior and engineering objective instead. Do not invent business motivations.
+- **Current behavior and evidence:** Trace the relevant existing flow across components, permissions, data/state changes and dependencies as applicable, including related flows that must keep working. Explain what the system does today and where the gap is. Link material findings to accessible source paths/symbols, tests, contracts, configuration or observed reproduction. Distinguish code-derived behavior from runtime-observed behavior, ticket claims and hypotheses; for new features or missing code, state the relevant baseline or uncertainty rather than inventing one.
+- **Expected behavior:** Explain the intended end-to-end outcome in the user's terms, including who can do what, triggering conditions, business rules, inputs/outputs, state transitions and observable effects where relevant. Describe what changes and what stays the same. Use a concrete before/after example, user journey, decision table or small flow diagram when it materially improves understanding; no required format.
+- **Edge cases and boundaries:** Examine relevant invalid/empty/boundary inputs, failure and recovery, permissions, existing records, duplicate or concurrent actions, ordering, compatibility, and cross-component interactions according to risk. Explain the expected behavior and consequences, or explicitly flag an unresolved rule. Do not enumerate irrelevant categories or decide unspecified business policies silently.
+- **Scope and acceptance:** Identify in-scope outcomes, important non-goals, dependencies/constraints and stable, observable acceptance criteria that trace to the source or derived rules. Distinguish explicit requirements, supported existing rules, derived candidate criteria, proposed new behavior, assumptions, conflicting evidence and owner decisions. A code behavior is not necessarily an intended rule; a proposed criterion is not approved merely because the agent wrote it.
+
+Present material unknowns with the concrete decision, options and recommendation, evidence, consequence and affected scope. If safe discovery cannot resolve them, obtain the applicable owner confirmation before affected implementation; the existing plan approval can settle a clearly stated proposed choice when unambiguous, but cannot silently settle an open question. Do not ask the developer to restate available information. If a referenced requirement is inaccessible or incomplete, explain the limitation and do not request implementation approval for the unknown scope.
+
+For substantial work, the visible analysis must let a developer understand the requested outcome, existing behavior, proposed behavior and important exceptions without separately reading the ticket or raw source logs. Derive the solution, impact and test plan from this analysis; keep one consistent set of acceptance criteria. On feedback or material new evidence, revise affected business rules, criteria, design, impacts, test scenarios, coverage commitments and handoffs together before seeking approval of the revised plan. For small changes, a few clear sentences may suffice. This is part of existing discovery and G2, not an additional stage, skill, approval, mandatory file or fixed-length report.
+
 ## 3. Decision matrix: proceed, investigate, confirm, or stop
 
 | Evidence after discovery | Main-agent action | User interaction |
 |---|---|---|
-| **Clear and consistent; safe scope approved** | Present a concise interpretation, reviewable plan and right-sized checks | No extra clarification needed; await implementation-plan approval |
+| **Clear and consistent; safe scope approved** | Present a developer-readable analysis, reviewable plan and right-sized checks | No extra clarification needed; await implementation-plan approval |
 | **Minor ambiguity, reversible nonmaterial choice** | Use existing project convention or state a labeled assumption | Usually no question |
 | **Material but safe investigation can narrow it** | Investigate read-only or with explicitly allowed tests; avoid behavior-changing implementation | Ask later only if still unresolved |
 | **Two or more plausible business behaviors/contracts** | Present recommended interpretation and one focused decision; pause affected changes | **Confirmation required** |
@@ -113,4 +129,4 @@ If the user explicitly requires Redis for another reason, preserve that constrai
 
 ## 6. Success criteria for this policy
 
-The agent should **(a)** start productively from a short request, **(b)** challenge inaccurate technical premises with evidence, **(c)** avoid unnecessary approval questions, **(d)** never invent requirements from missing tickets, **(e)** protect read-only and privileged boundaries, and **(f)** carry approved intent into acceptance criteria, handoffs, tests and final reporting.
+The agent should **(a)** start productively from a short request, **(b)** challenge inaccurate technical premises with evidence, **(c)** avoid unnecessary approval questions, **(d)** never invent requirements from missing tickets, **(e)** protect read-only and privileged boundaries, **(f)** explain analyzed current/expected behavior and material rules/uncertainties clearly enough for informed plan approval, and **(g)** carry approved intent into acceptance criteria, handoffs, tests and final reporting.
