@@ -8,9 +8,10 @@ This project consists of two main parts: `yan-web` and `yan-api`.
 - `yan-api`: A NestJS-based backend application.
 
 ## Prerequisites
-- Node.js (version 16.x or higher)
-- pnpm (version 8.x or higher)
-- Docker
+
+- Node.js 20 and pnpm 8.15.8 match the verification workflow.
+- Docker is used for local PostgreSQL and Redis.
+
 ## Installation
 1. Clone the repository:
     ```sh
@@ -20,8 +21,23 @@ This project consists of two main parts: `yan-web` and `yan-api`.
 
 2. Install dependencies for both `yan-web` and `yan-api`:
     ```sh
-    pnpm install
+    pnpm install --frozen-lockfile
     ```
+
+## Engineering verification
+
+Run `pnpm run verify` from the workspace root. It runs lint, type checking, tests, and builds for both packages. Leave `YAN_REGISTRATION_TEST_DATABASE_URL` unset for a run without PostgreSQL or Redis. The API HTTP tests need an ephemeral loopback port.
+
+| Check | Workspace | Single package |
+| --- | --- | --- |
+| Lint | `pnpm run lint` | `pnpm --filter yan-api run lint` |
+| Type checking | `pnpm run typecheck` | `pnpm --filter yan-api run typecheck` |
+| Tests | `pnpm run test` | `pnpm --filter yan-api run test` |
+| Build | `pnpm run build` | `pnpm --filter yan-api run build` |
+
+Substitute `yan-web` for `yan-api` to check the web package. Use `lint:fix` explicitly to apply lint fixes. Builds write ignored `dist/` directories in each package. `pnpm --filter yan-api run start:prod` uses the compiled API entry point and requires the same runtime settings as local API startup.
+
+Each package provides `test:cov` for coverage. See the [testing strategy](docs/engineering/testing-strategy.md) for coverage expectations, targeted commands, and opt-in service checks.
 
 ## Running the Applications
 
@@ -73,7 +89,7 @@ The API assigns the `User` role with zero permission grants when it handles `POS
 
 #### Registration verification
 
-The API suite includes HTTP registration and authorization tests with synthetic repositories or permission cache data. Its opt-in PostgreSQL suite requires `YAN_REGISTRATION_TEST_DATABASE_URL` pointing to an explicitly authorized disposable database with `uuid-ossp` installed and permission to create schemas. It creates and removes isolated test schemas. Run it from the workspace root with `pnpm --filter yan-api run test --runInBand --runTestsByPath src/modules/identify/application/user/registration.postgres.spec.ts`.
+The standard API suite covers public registration and authorization over HTTP with test repositories and cache data. The web suite covers registration and login requests at the Axios boundary and exercises validation, errors, and navigation through the rendered routes.
 
-The frontend request check captures sign-up and sign-in calls once with a stubbed Axios adapter. It verifies request paths and bodies for the checked revision. Continuous frontend coverage and deployed browser behavior require separate checks.
+The [PostgreSQL registration suite](docs/engineering/testing-strategy.md#postgresql-registration-integration) exercises migrations and persistence against a disposable database.
 

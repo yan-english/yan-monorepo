@@ -1,4 +1,4 @@
-import { Cache, CACHE_MANAGER } from '@nestjs/cache-manager';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { RedisStore } from 'cache-manager-redis-store';
@@ -21,10 +21,12 @@ describe('AppController (e2e)', () => {
     if (!app) return;
 
     try {
-      const caches = app.get<Cache, Cache[]>(CACHE_MANAGER, { each: true });
+      const caches = app.get<{ store: RedisStore }>(CACHE_MANAGER, {
+        each: true,
+      });
       await Promise.all(
         caches.map(({ store }) => {
-          const client = (store as RedisStore).getClient();
+          const client = store.getClient();
           return client.isOpen ? client.quit() : undefined;
         }),
       );

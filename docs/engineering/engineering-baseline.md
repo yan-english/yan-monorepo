@@ -1,8 +1,23 @@
 # Engineering baseline
 
-This snapshot records observations from the 2026-12-02 review of local `main` at `532e6ffde46a`. Local checks used Node 23.10.0, pnpm 8.15.5, and installed dependencies. CI is configured for Node 20 and pnpm 8.15.8. The package build commands ran in a temporary copy of the reviewed commit. The [coding conventions](coding-conventions.md) and [testing strategy](testing-strategy.md) describe project standards. [CI configuration](../../.github/workflows/verify.yml)
+The [coding conventions](coding-conventions.md) and [testing strategy](testing-strategy.md) describe project standards. The December 2 discovery snapshot follows the current verification results.
 
 ## Current verification
+
+YAN-003 was verified locally on Node 20.19.0 and pnpm 8.15.5 using a clean frozen-lockfile install. CI is configured for Node 20 and pnpm 8.15.8. [CI configuration](../../.github/workflows/verify.yml)
+
+| Check | Result |
+| --- | --- |
+| `pnpm run lint` and `pnpm run typecheck` | **Passed** for both packages. Web ESLint reports one existing Fast Refresh warning. |
+| `pnpm run test` | **Passed.** The API ran 44 unit and HTTP cases and skipped five PostgreSQL cases. The web ran six request and token-storage cases and four rendered auth route cases. |
+| `pnpm run build` | **Passed** for both packages. The API emitted `packages/yan-api/dist/packages/yan-api/src/main.js`. Vite emitted `packages/yan-web/dist/index.html` and reported a large bundle chunk. |
+| Package `test:cov` commands | **Passed.** The fast API suite measured 68.51% statements, 50% branches, 47.23% functions, and 67.60% lines. The web suite measured 65.63% statements, 56.17% branches, 50% functions, and 65.63% lines. The reports cover package application source. See the [coverage policy](testing-strategy.md#coverage-reports). |
+| PostgreSQL registration integration | **Pending.** Jest discovers the suite and skips it without the opt-in URL. Execution requires the [disposable PostgreSQL setup](testing-strategy.md#postgresql-registration-integration). |
+| Full-app API smoke test | **Pending.** The spec typechecks and Jest discovers it. Execution requires the [disposable PostgreSQL and Redis setup](testing-strategy.md#full-app-api-smoke-test). |
+
+## December 2 discovery snapshot
+
+This review inspected local `main` at `532e6ffde46a` using Node 23.10.0, pnpm 8.15.5, and installed dependencies. The package build commands ran in a temporary copy of the reviewed commit.
 
 **Passed** and **Failed** are executed local results. **Observed** means the repository establishes the finding by inspection. **Not run** means runtime behavior remains unverified.
 
@@ -12,12 +27,12 @@ This snapshot records observations from the 2026-12-02 review of local `main` at
 | Web build | `pnpm run web:build` | **Failed.** `tsc -b` reported `TS6306` and `TS6310` for the reference to `tsconfig.node.json`. The separate no-emit checks against `tsconfig.app.json` and `tsconfig.node.json` passed. [Build script](../../packages/yan-web/package.json), [TypeScript entry config](../../packages/yan-web/tsconfig.json) |
 | API lint, check-only | `pnpm --filter yan-api exec eslint "{src,apps,libs,test}/**/*.ts" --no-cache` | **Failed.** ESLint reported 23 Prettier errors. The package’s regular lint script uses `--fix`, so the workspace CI command can rewrite source during lint. [API scripts](../../packages/yan-api/package.json), [CI configuration](../../.github/workflows/verify.yml) |
 | Web lint | `pnpm --filter yan-web run lint --no-cache` | **Passed** with one Fast Refresh warning for the hook export in `AuthProvider.tsx`. [Auth provider](../../packages/yan-web/src/provider/AuthProvider.tsx) |
-| API unit spec | `pnpm --filter yan-api exec jest --config ./src/jest.config.ts --runInBand --no-cache --cacheDirectory /tmp/yan-review-jest --runTestsByPath src/app.controller.spec.ts` | **Failed** during TypeScript compilation. The API config includes only Node globals. Jest could not resolve globals such as `describe` and `expect`, so zero assertions ran. [TypeScript config](../../packages/yan-api/tsconfig.json), [unit spec](../../packages/yan-api/src/app.controller.spec.ts) |
+| API unit spec | Targeted `src/app.controller.spec.ts` using Jest and the configuration at the reviewed revision | **Failed** during TypeScript compilation. The API config included only Node globals. Jest could not resolve globals such as `describe` and `expect`, so zero assertions ran. [TypeScript config](../../packages/yan-api/tsconfig.json), [unit spec](../../packages/yan-api/src/app.controller.spec.ts) |
 | Workspace test and CI | Manifest and workflow inspection | **Observed.** `pnpm run test` calls a web `test` script that is absent. Lint is the verification workflow’s only active check. The test step is commented out. [Root scripts](../../package.json), [web scripts](../../packages/yan-web/package.json), [CI configuration](../../.github/workflows/verify.yml) |
 | API Supertest spec | `pnpm --filter yan-api run test:e2e` | **Not run.** The spec initializes `AppModule` directly and asserts `GET /` returns the greeting. Identity routes and production HTTP bootstrap are outside its coverage. [Spec](../../packages/yan-api/test/app.e2e-spec.ts), [bootstrap](../../packages/yan-api/src/main.ts) |
 | Integrated, image, and deployment checks | Browser flow, service-backed regression tests, clean-checkout image builds, and live environments | **Not run.** This review gives no runtime evidence for these checks or for remote branch protection. |
 
-## Baseline findings
+### Findings at the reviewed revision
 
 - **Public registration accepts role choices.** The middleware exempts user creation, and the handler accepts roles supplied by the caller when those roles exist. The role seed includes a privileged role. [Public route configuration](../../packages/yan-api/src/app.module.ts), [create-user handler](../../packages/yan-api/src/modules/identify/application/user/command/create-user/create-user.handler.ts), [role seed](../../packages/yan-api/src/modules/identify/infrastructure/database/seeds/role.seeder.ts)
 - **Login logs sensitive data.** The controller logs the request body, and the login handler logs issued tokens. JWT registration allows a checked-in fallback secret. Use in live environments remains unverified. [Login controller](../../packages/yan-api/src/modules/identify/application/user/command/login/login.http.controller.ts), [login handler](../../packages/yan-api/src/modules/identify/application/user/command/login/login.handler.ts), [JWT registration](../../packages/yan-api/src/modules/identify/identify.module.ts)
@@ -41,7 +56,7 @@ P0 addresses security risk first. P1 restores core behavior, verification, or sa
 | P1 | Review the detailed auth contract | Agree on and review registration fields, routes, responses, refresh behavior, and sign-out semantics before changing the implementation. |
 | P1 | Repair the web/API auth flow | After contract approval, verify registration with names, sign-in, refresh success and concurrent failure, and server-side session revocation on sign-out. |
 | P1 | Harden API authorization and errors | Verify route and method permissions, malformed input, expected HTTP statuses, and safe responses on unexpected failures. |
-| P1 | Restore build and test checks | Both builds and package test entry points run. CI checks lint without fixes and reports type, build, and fast test results. |
+| P1 | Use the workspace verification baseline in CI | CI reports check-only lint, type checking, builds, and fast test results using the workspace commands. |
 | P1 | Make release images reproducible | A clean lockfile-based checkout produces both images. Verify runtime configuration, startup, and direct navigation to a browser route. |
 | P1 | Make database setup safe | The API and migration tooling share one configuration contract. Ordinary setup and updates preserve existing data. Explicit resets are restricted to verified disposable targets. |
 | P2 | Standardize naming and formatting incrementally | Apply the [coding conventions](coding-conventions.md) in affected files and consolidate redundant code with coverage of behavior that callers rely on. |

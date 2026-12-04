@@ -5,11 +5,16 @@ import { IdentifyDomainService } from '../../../../domain/identify.domain-servic
 import { UserRepositoryPort } from '../../user.repository.port';
 import { USER_REPOSITORY } from '../../../../infrastructure/di/user.di-tokens';
 import { RefreshTokenCommand } from './refresh-token.command';
-import { REFRESH_TOKEN_EXPIRATION, REFRESH_TOKEN_PREFIX } from '../../../../../../commons/application/constants';
+import {
+  REFRESH_TOKEN_EXPIRATION,
+  REFRESH_TOKEN_PREFIX,
+} from '../../../../../../commons/application/constants';
 import { LoginResponse } from '../../user.types';
 
 @CommandHandler(RefreshTokenCommand)
-export class RefreshTokenHandler implements ICommandHandler<RefreshTokenCommand> {
+export class RefreshTokenHandler
+  implements ICommandHandler<RefreshTokenCommand>
+{
   private readonly logger = new Logger(RefreshTokenHandler.name);
 
   constructor(
@@ -36,7 +41,11 @@ export class RefreshTokenHandler implements ICommandHandler<RefreshTokenCommand>
     const newAccessToken = this.identifyService.generateAccessToken(user);
     const newRefreshToken = this.identifyService.generateRefreshToken();
 
-    await this.cacheManager.set(`${REFRESH_TOKEN_PREFIX}${newRefreshToken}`, userId, REFRESH_TOKEN_EXPIRATION);
+    await this.cacheManager.set(
+      `${REFRESH_TOKEN_PREFIX}${newRefreshToken}`,
+      userId,
+      REFRESH_TOKEN_EXPIRATION,
+    );
     await this.cacheManager.del(`${REFRESH_TOKEN_PREFIX}${refreshToken}`);
 
     this.logger.log('Refresh token successfully refreshed');
@@ -44,7 +53,9 @@ export class RefreshTokenHandler implements ICommandHandler<RefreshTokenCommand>
   }
 
   async verifyRefreshToken(token: string): Promise<string> {
-    const userId = await this.cacheManager.get<string>(`${REFRESH_TOKEN_PREFIX}${token}`);
+    const userId = await this.cacheManager.get<string>(
+      `${REFRESH_TOKEN_PREFIX}${token}`,
+    );
     if (!userId) {
       this.logger.warn('Invalid refresh token');
       throw new UnauthorizedException('Invalid refresh token');

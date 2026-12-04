@@ -2,7 +2,7 @@
 
 Choose the smallest test that proves the behavior at risk. Cover observable outcomes such as a visible error, an HTTP response, a persisted row, or denied access. Add a regression test for material bugs and cover changed contracts with both success and failure cases. Use coverage reports to find important untested behavior. The project sets no universal coverage threshold.
 
-The [engineering baseline](engineering-baseline.md#current-verification) records available commands, actual results, and gaps. The checks below describe the adopted testing approach. New test tooling and CI enforcement belong to their respective future tasks.
+Run `pnpm run verify` from the workspace root after `pnpm install --frozen-lockfile`. The [README](../../README.md#engineering-verification) lists the package and workspace commands. The [engineering baseline](engineering-baseline.md#current-verification) records measured results and environment limits.
 
 ## `yan-web`
 
@@ -11,7 +11,9 @@ The [engineering baseline](engineering-baseline.md#current-verification) records
 | Unit | Pure validation, response mapping, and session transitions | Invalid fields produce field errors. A refresh failure clears the expected session state and settles waiting requests. |
 | Component or route integration | Behavior that depends on a page, its providers, or navigation | A valid form sends one request. A failed request displays a useful error. Protected navigation sends a signed-out user to sign-in. Use the real route and provider for the behavior under test and stub HTTP at the client boundary. |
 
-The web package currently has ESLint and a build script. It has no `test` script or web runner. Add a Vite-compatible runner when a retained test needs one, and add component helpers when assertions need the rendered UI. Prefer assertions on accessible controls and visible outcomes. [Web package scripts](../../packages/yan-web/package.json), [router](../../packages/yan-web/src/routers/index.tsx), [auth provider](../../packages/yan-web/src/provider/AuthProvider.tsx)
+Run `pnpm --filter yan-web run test` for the Vitest suite. The Axios contract spec checks request methods, paths, bodies, role-field omission, the registration intent, and auth-token handling. Route tests render the app in jsdom with Testing Library and stub the Axios adapter. Assert on accessible controls, visible errors, navigation, and request effects. Keep pure and request-boundary tests in the default Node environment. [Vitest config](../../packages/yan-web/vitest.config.ts) · [request spec](../../packages/yan-web/src/api/authApi.test.ts) · [route spec](../../packages/yan-web/src/routers/authRoutes.test.tsx)
+
+To run the request contract alone, use `pnpm --filter yan-web run test src/api/authApi.test.ts`.
 
 ## `yan-api`
 
@@ -21,7 +23,25 @@ The web package currently has ESLint and a build script. It has no `test` script
 | HTTP integration with Supertest | Routing, validation, exception mapping, permissions, and contract shape | Exercise the app’s HTTP prefix and validation and error setup. Assert status and response body, including malformed requests and the difference between `401` and `403`. |
 | Service-backed integration | TypeORM behavior, migrations, transactions, and Redis-dependent sessions or permissions | Apply migrations to a fresh PostgreSQL database. Where a migration touches existing data, migrate representative prior data and assert it survives. Verify role persistence and approved refresh expiry, rotation, and revocation against Redis. |
 
-Keep Jest and Supertest. Use a common configuration for the unit test, watch, and coverage entry points. Keep fast tests independent of PostgreSQL and Redis. Use Compose or equivalent disposable services for tests that need them. Supply explicit test connection settings, isolate data by run, seed only the required fixtures, and close the app and service connections during teardown. Run resets only on verified disposable targets. The current Supertest spec boots `AppModule` and asserts the root greeting. Production bootstrap coverage is a future improvement. [Jest config](../../packages/yan-api/src/jest.config.ts), [Supertest spec](../../packages/yan-api/test/app.e2e-spec.ts), [runtime bootstrap](../../packages/yan-api/src/main.ts), [Compose](../../docker-compose.yml)
+Run `pnpm --filter yan-api run test` for Jest unit and Supertest HTTP tests. Jest also uses the same configuration for watch, debug, and coverage. The fast HTTP suite binds to loopback and uses synthetic repositories and cache data. Use disposable services for service-backed tests, supply explicit connection settings, and close connections during teardown. [Jest config](../../packages/yan-api/test/jest.config.ts) · [registration HTTP spec](../../packages/yan-api/src/modules/identify/application/user/registration.http.spec.ts)
+
+For a targeted HTTP check, use `pnpm --filter yan-api run test --runTestsByPath src/modules/identify/application/user/registration.http.spec.ts`.
+
+### PostgreSQL registration integration
+
+Set `YAN_REGISTRATION_TEST_DATABASE_URL` to an authorized disposable PostgreSQL database. Install the `uuid-ossp` extension in `public` and grant the test user permission to create schemas. Leave the variable unset for ordinary verification. The tests create and drop schemas with unique names. They cover fresh and existing migrations, role preservation, duplicate registration races, and rollback.
+
+```sh
+pnpm --filter yan-api run test --runTestsByPath src/modules/identify/application/user/registration.postgres.spec.ts
+```
+
+### Full-app API smoke test
+
+Run `pnpm --filter yan-api run test:e2e` with disposable PostgreSQL and Redis. Supply the test target explicitly via `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, and `DATABASE_SSL`. Provide a synthetic `JWT_SECRET` generated with `openssl rand -hex 32`. The app connects to Redis on `localhost:6379` and the HTTP listener uses an ephemeral loopback port. The smoke test boots `AppModule` and checks the root greeting. Registration migrations have their own suite, and browser-to-API checks require the running application. [E2E config](../../packages/yan-api/test/jest-e2e.config.ts) · [smoke spec](../../packages/yan-api/test/app.e2e-spec.ts) · [database settings](../../packages/yan-api/src/modules/identify/infrastructure/database/config/db/database.module.ts) · [Redis settings](../../packages/yan-api/src/app.module.ts)
+
+## Coverage reports
+
+Run `pnpm --filter yan-api run test:cov` and `pnpm --filter yan-web run test:cov`. Reports show statements, branches, functions, and lines across each package's application source and write to that package's ignored `coverage/` directory. Leave the PostgreSQL variable unset to reproduce the fast API coverage report. The full-app smoke test and live browser flow have separate verification. Use the reports to find missed behaviors and apply the risk-based expectations above. Coverage percentages are informational.
 
 ## Integrated application
 
@@ -37,4 +57,4 @@ Start with a small browser smoke flow against the built web app and a running AP
 | Authentication, authorization, or migrations | Cover permitted and denied behavior, relevant failure or retry paths, and data integrity. Use real PostgreSQL or Redis where its behavior matters. Follow the workflow’s separate-review requirements. |
 | Image or runtime configuration | Build from a clean checkout and exercise the affected startup, routing, or connectivity path. |
 
-The first proposed CI gates are check-only lint, type checking, both builds, and fast tests. Once the isolated service setup is available, run service-backed checks for changes to auth, contracts, migrations, or deployment configuration. Run the integrated smoke before publishing images once it is established. Current CI runs the workspace lint command, and its test step is commented out. [Current verification workflow](../../.github/workflows/verify.yml), [workflow quality gates](../../.ai-workflow/framework/core/quality-gates.md)
+The workspace `verify` command provides the local lint, type, build, and fast test baseline for future CI use. Current CI runs workspace lint. Use isolated services for changes to auth, contracts, migrations, or deployment configuration where persistence or service behavior is at risk. [Current verification workflow](../../.github/workflows/verify.yml) · [workflow quality gates](../../.ai-workflow/framework/core/quality-gates.md)
