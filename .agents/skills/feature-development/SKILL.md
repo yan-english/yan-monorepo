@@ -90,4 +90,6 @@ Before reporting, the main agent automatically performs the completion self-audi
 5. **Review and limits:** Report whether self-review and a distinct independent review ran, findings and disposition, correction owners and independent re-review status, risks, failed/blocked/not-run required checks, and approvals still needed.
 6. **Delivery:** Local only / PR / CI / review / merge / release, only when confirmed.
 
+After the completion report, follow the optional engineering review document rule in the communication standard: offer once and generate only if requested/accepted, using actual final evidence and an authorized format. Do not automatically prepare PR descriptions or inspect PR templates.
+
 A local feature, a PR, a green CI run, and deployment are separate states. Never publish, merge, or deploy without authorization and enforced permissions.

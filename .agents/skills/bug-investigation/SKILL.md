@@ -74,4 +74,6 @@ Before reporting, the main agent automatically applies the completion self-audit
 5. **Agent execution and verification:** For substantial work, actual agent counts/roles, strategy and reason, handoffs and correction ownership; for authorized substantial fixes, map the scenario IDs to actual test/assertion references, level, automated/manual method, retained/one-time coverage, statuses and commands/environment. Distinguish pre-fix reproduction from post-fix result and material missing evidence or re-review. Report actual test changes versus plan and applicable measured coverage gates with limitations.
 6. **Delivery and next decision:** Local/PR/CI state if known; required approval or remaining blocker.
 
+After an implemented fix, follow the optional engineering review document rule in the communication standard; offer once after the completion report and generate only if requested/accepted. Investigation-only work has no automatic offer. Do not automatically prepare PR descriptions or inspect PR templates.
+
 Do not claim the bug is fixed solely because code was edited or a delegated agent said it finished.

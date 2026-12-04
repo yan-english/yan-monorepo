@@ -57,6 +57,7 @@ Only mark **Verified** after executing the check in an approved environment and 
 - **Security, secrets, and environment configuration:** Not yet inspected; never expose secret values.
 - **Shared contracts and owners:** Not yet inspected.
 - **Known constraints / compatibility requirements:** Not yet inspected.
+- **Review document preferences and confidentiality constraints (if established):** Not yet inspected. Record only durable project/user conventions, permitted locations/formats and sharing restrictions if known. Do not assume publication permission or require PR-template discovery.
 
 ## 5. AI runtime and delegation
 
