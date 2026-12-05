@@ -21,6 +21,7 @@ import { CreatePermissionTable1723806433525 } from '../../infrastructure/databas
 import { CreateRolePermissionTable1723806448190 } from '../../infrastructure/database/migrations/1723806448190-createRolePermissionTable';
 import { CreateUserRoleTable1723806460423 } from '../../infrastructure/database/migrations/1723806460423-createUserRoleTable';
 import { ProvisionStandardUserRole1796173200000 } from '../../infrastructure/database/migrations/1796173200000-provisionStandardUserRole';
+import { AddUserNames1796259600000 } from '../../infrastructure/database/migrations/1796259600000-addUserNames';
 import { PermissionRepository } from '../../infrastructure/database/repositories/permission.repository';
 import { RoleRepository } from '../../infrastructure/database/repositories/role.repository';
 import { UserRepository } from '../../infrastructure/database/repositories/user.repository';
@@ -42,6 +43,7 @@ describePostgres('registration with disposable PostgreSQL', () => {
   const allMigrations = [
     ...originalMigrations,
     ProvisionStandardUserRole1796173200000,
+    AddUserNames1796259600000,
   ];
   const newAccount = {
     email: 'new-registration@example.test',
@@ -162,7 +164,14 @@ describePostgres('registration with disposable PostgreSQL', () => {
     const schema = await createSchema();
     const previous = await openSchema(schema, originalMigrations);
     await previous.runMigrations();
-    await seedBootstrap(previous);
+    await new CreatePermissions().run(previous);
+    await new CreateRoles().run(previous);
+    await previous.query(
+      "INSERT INTO users (id, email, password, salt) VALUES ('legacy-account', 'legacy@example.test', 'legacy-hash', 'legacy-salt')",
+    );
+    await previous.query(
+      "INSERT INTO user_roles (user_id, role_id) SELECT 'legacy-account', id FROM roles WHERE name = 'Admin'",
+    );
     const priorAccounts = await previous.query(
       'SELECT id, email FROM users ORDER BY id',
     );
@@ -173,6 +182,9 @@ describePostgres('registration with disposable PostgreSQL', () => {
 
     const upgraded = await openSchema(schema);
     await upgraded.runMigrations();
+    expect(
+      await upgraded.query('SELECT first_name, last_name FROM users'),
+    ).toEqual([{ first_name: null, last_name: null }]);
     const standard = await upgraded
       .getRepository(RoleEntity)
       .findOneByOrFail({ name: STANDARD_USER_ROLE });
@@ -199,6 +211,7 @@ describePostgres('registration with disposable PostgreSQL', () => {
     const allLinks = await upgraded.query(
       'SELECT id, user_id, role_id FROM user_roles ORDER BY id',
     );
+    await upgraded.undoLastMigration();
     await upgraded.undoLastMigration();
     expect(
       await upgraded.getRepository(RoleEntity).findOneBy({ id: standard.id }),
@@ -290,6 +303,26 @@ describePostgres('registration with disposable PostgreSQL', () => {
         .countBy({ email: newAccount.email }),
     ).toBe(1);
     expect(await roleLinks(database, newAccount.email)).toEqual([
+      { name: STANDARD_USER_ROLE },
+    ]);
+  });
+
+  it('persists trimmed Unicode names with the standard role', async () => {
+    const email = 'names@example.test';
+    await request(app.getHttpServer())
+      .post('/api/users')
+      .send({
+        ...newAccount,
+        email,
+        firstName: '  Bình ',
+        lastName: ' Nguyễn ',
+      })
+      .expect(201);
+    expect(await users.findByEmail(email)).toMatchObject({
+      firstName: 'Bình',
+      lastName: 'Nguyễn',
+    });
+    expect(await roleLinks(database, email)).toEqual([
       { name: STANDARD_USER_ROLE },
     ]);
   });

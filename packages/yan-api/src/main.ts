@@ -19,7 +19,9 @@ async function bootstrap() {
     credentials: true, // Enable cookies to be sent across domains
   });
 
-  await app.listen(3000);
+  const host = process.env.API_HOST;
+  if (host) await app.listen(3000, host);
+  else await app.listen(3000);
 }
 bootstrap().then(() =>
   console.log('Server is running on http://localhost:3000'),

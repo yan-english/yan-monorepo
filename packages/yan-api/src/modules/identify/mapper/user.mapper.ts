@@ -12,6 +12,8 @@ export class UserMapper implements Mapper<User, UserEntity> {
       new Id(record.id),
       new Email(record.email),
       new Password(record.password, record.salt),
+      record.firstName,
+      record.lastName,
     );
   }
 
@@ -21,6 +23,8 @@ export class UserMapper implements Mapper<User, UserEntity> {
       username: null,
       password: entity.getPassword().getHashedPassword(),
       email: entity.getEmail().getValue(),
+      firstName: entity.firstName,
+      lastName: entity.lastName,
       dateOfBirth: null,
       gender: null,
       userRoles: null,

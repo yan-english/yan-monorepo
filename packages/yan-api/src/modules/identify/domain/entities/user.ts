@@ -11,7 +11,13 @@ export class User extends AggregateRoot<Id> {
   private readonly password: Password;
   private readonly email: Email;
 
-  constructor(id: Id, email: Email, password: Password) {
+  constructor(
+    id: Id,
+    email: Email,
+    password: Password,
+    public readonly firstName: string | null = null,
+    public readonly lastName: string | null = null,
+  ) {
     super();
     this.id = id;
     this.email = email;
@@ -25,7 +31,7 @@ export class User extends AggregateRoot<Id> {
     const password = new Password(create.password);
 
     // We can publish an event here to notify that a user has been created
-    return new User(id, email, password);
+    return new User(id, email, password, create.firstName, create.lastName);
   }
 
   public getEmail(): Email {

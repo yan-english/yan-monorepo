@@ -12,6 +12,12 @@ export class UserEntity {
   @Column({ unique: true })
   email: string;
 
+  @Column({ type: 'varchar', length: 100, nullable: true, name: 'first_name' })
+  firstName?: string | null;
+
+  @Column({ type: 'varchar', length: 100, nullable: true, name: 'last_name' })
+  lastName?: string | null;
+
   @Column()
   password: string;
 

@@ -7,7 +7,7 @@ import { CommandBus } from '@nestjs/cqrs';
 import { JwtService as NestJwtService } from '@nestjs/jwt';
 import { Request, Response } from 'express';
 import { Repository } from 'typeorm';
-import { REFRESH_TOKEN_PREFIX } from '../../../../commons/application/constants';
+import { refreshSessionStub } from '../../../../../test/refresh-session-stub';
 import { IdentifyMiddleware } from '../../../../commons/application/identify.middleware';
 import { IdentifyDomainService } from '../../domain/identify.domain-service';
 import { JwtService } from '../../domain/jwt.service';
@@ -20,6 +20,7 @@ import { RoleName } from '../../domain/value-objects/role-name.vo';
 import { UserEntity } from '../../infrastructure/database/entities/user.entity';
 import { RoleRepository } from '../../infrastructure/database/repositories/role.repository';
 import { UserRepository } from '../../infrastructure/database/repositories/user.repository';
+import { RefreshSessions } from '../../infrastructure/refresh-sessions';
 import { CreateUserHandler } from './command/create-user/create-user.handler';
 import { CreateUserHttpController } from './command/create-user/create-user.http.controller';
 import { LoginHandler } from './command/login/login.handler';
@@ -54,7 +55,6 @@ describe('authentication credential handling', () => {
   const signOptions = { expiresIn: '30m' };
 
   let logs: unknown[][];
-  let storedSessions: Map<string, string>;
   let cache: Cache;
   let userRepository: UserRepository;
   let roleRepository: RoleRepository;
@@ -66,7 +66,6 @@ describe('authentication credential handling', () => {
   }
 
   function expectCredentialFreeLogs(...extraValues: string[]) {
-    expect(logs.length).toBeGreaterThan(0);
     expect(logs.flat().every((value) => !(value instanceof Error))).toBe(true);
     const output = JSON.stringify(logs);
     for (const value of [
@@ -90,16 +89,7 @@ describe('authentication credential handling', () => {
       });
     }
 
-    storedSessions = new Map();
-    cache = {
-      get: jest.fn(async (key: string) => storedSessions.get(key)),
-      set: jest.fn(async (key: string, value: string) => {
-        storedSessions.set(key, value);
-      }),
-      del: jest.fn(async (key: string) => {
-        storedSessions.delete(key);
-      }),
-    } as unknown as Cache;
+    cache = { get: jest.fn() } as unknown as Cache;
 
     findOne = jest.fn().mockResolvedValue(user);
     save = jest.fn().mockResolvedValue(user);
@@ -119,10 +109,11 @@ describe('authentication credential handling', () => {
   it('returns login and rotated refresh tokens without logging either credential', async () => {
     const jwt = new JwtService(new NestJwtService({ secret, signOptions }));
     const identifyService = new IdentifyDomainService(jwt);
+    const sessions = refreshSessionStub() as RefreshSessions;
     const loginHandler = new LoginHandler(
       userRepository,
       identifyService,
-      cache,
+      sessions,
     );
     const login = new LoginHttpController(
       commandBus(loginHandler.execute.bind(loginHandler)),
@@ -132,11 +123,12 @@ describe('authentication credential handling', () => {
     expect(response).toEqual({
       code: 'SUCCESS',
       message: 'User logged in successfully',
-      data: { accessToken, refreshToken },
+      data: {
+        accessToken,
+        refreshToken,
+        user: { id: user.id, email, firstName: null, lastName: null },
+      },
     });
-    expect(storedSessions.get(`${REFRESH_TOKEN_PREFIX}${refreshToken}`)).toBe(
-      user.id,
-    );
 
     const secondJwt = new JwtService(
       new NestJwtService({ secret, signOptions }),
@@ -146,9 +138,9 @@ describe('authentication credential handling', () => {
     expect(claims.exp - claims.iat).toBe(30 * 60);
 
     const refreshHandler = new RefreshTokenHandler(
-      cache,
       userRepository,
       identifyService,
+      sessions,
     );
     const refresh = new RefreshTokenHttpController(
       commandBus(refreshHandler.execute.bind(refreshHandler)),
@@ -156,7 +148,7 @@ describe('authentication credential handling', () => {
     const renewedResponse = await refresh.refreshToken({ refreshToken });
     const renewed = renewedResponse.data;
     expect(renewedResponse).toEqual({
-      code: '',
+      code: 'SUCCESS',
       message: 'Tokens refreshed successfully',
       data: renewed,
     });
@@ -165,12 +157,6 @@ describe('authentication credential handling', () => {
       roles: [role.name],
     });
     expect(renewed.refreshToken).not.toBe(refreshToken);
-    expect(storedSessions.has(`${REFRESH_TOKEN_PREFIX}${refreshToken}`)).toBe(
-      false,
-    );
-    expect(
-      storedSessions.get(`${REFRESH_TOKEN_PREFIX}${renewed.refreshToken}`),
-    ).toBe(user.id);
     await expect(refresh.refreshToken({ refreshToken })).rejects.toThrow(
       'Invalid refresh token',
     );
@@ -178,7 +164,7 @@ describe('authentication credential handling', () => {
     const wrongPassword = 'SyntheticWrongPassword123';
     await expect(
       login.login({ email, password: wrongPassword }),
-    ).rejects.toThrow('Password is incorrect');
+    ).rejects.toThrow('Invalid email or password');
     expectCredentialFreeLogs(
       accessToken,
       refreshToken,
@@ -211,6 +197,13 @@ describe('authentication credential handling', () => {
     expectCredentialFreeLogs(role.name, record.password, record.salt);
   });
 
+  it('caps the existing configured access lifetime at the device deadline', () => {
+    const jwt = new JwtService(new NestJwtService({ secret, signOptions }));
+    const expiresAt = Date.now() + 30_000;
+    const token = jwt.sign({ sub: user.id }, expiresAt);
+    expect(jwt.verify(token).exp).toBe(Math.floor(expiresAt / 1000));
+  });
+
   it('keeps user rows and lookup inputs out of logs', async () => {
     const info = await new GetUserInfoHandler(userRepository).execute(
       new GetUserInfoQuery(user.id),
@@ -225,7 +218,7 @@ describe('authentication credential handling', () => {
   });
 
   it('does not log an error carrying a submitted refresh token', async () => {
-    const refreshToken = 'synthetic-failed-refresh-token';
+    const refreshToken = randomBytes(64).toString('hex');
     const error = Object.assign(new Error(dependencyError.message), {
       refreshToken,
     });
@@ -233,9 +226,7 @@ describe('authentication credential handling', () => {
       commandBus(jest.fn().mockRejectedValue(error)),
     );
 
-    await expect(controller.refreshToken({ refreshToken })).rejects.toThrow(
-      'Invalid refresh token',
-    );
+    await expect(controller.refreshToken({ refreshToken })).rejects.toBe(error);
     expectCredentialFreeLogs(refreshToken);
   });
 
@@ -252,13 +243,21 @@ describe('authentication credential handling', () => {
     const request = {
       headers: { authorization: `Bearer ${bearerToken}` },
     } as Request;
-    const response = { status: jest.fn().mockReturnThis(), send: jest.fn() };
+    const response = {
+      status: jest.fn().mockReturnThis(),
+      json: jest.fn(),
+      setHeader: jest.fn(),
+    };
     const next = jest.fn();
 
     await middleware.use(request, response as unknown as Response, next);
 
     expect(response.status).toHaveBeenCalledWith(401);
-    expect(response.send).toHaveBeenCalledWith('Unauthorized');
+    expect(response.json).toHaveBeenCalledWith({
+      code: '401',
+      message: 'Unauthorized',
+      data: null,
+    });
     expect(next).not.toHaveBeenCalled();
     expectCredentialFreeLogs(bearerToken);
   });

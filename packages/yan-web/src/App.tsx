@@ -6,6 +6,7 @@ import CssBaseline from '@mui/material/CssBaseline';
 import theme from './utils/theme';
 import AppRoutes from "./routers";
 import {AuthProvider} from "./provider/AuthProvider";
+import AuthFeedback from './components/AuthFeedback';
 
 const App: React.FC = () => {
     return (
@@ -20,6 +21,7 @@ const App: React.FC = () => {
                         horizontal: 'right',
                     }}
                 >
+                    <AuthFeedback />
                     <AppRoutes />
                 </SnackbarProvider>
             </ThemeProvider>

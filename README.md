@@ -26,7 +26,7 @@ This project consists of two main parts: `yan-web` and `yan-api`.
 
 ## Engineering verification
 
-Run `pnpm run verify` from the workspace root. It runs lint, type checking, tests, and builds for both packages. Leave `YAN_REGISTRATION_TEST_DATABASE_URL` unset for a run without PostgreSQL or Redis. The API HTTP tests need an ephemeral loopback port.
+Run `pnpm run verify` from the workspace root. It runs lint, type checking, tests, and builds for both packages. Leave `YAN_REGISTRATION_TEST_DATABASE_URL` and `YAN_AUTH_TEST_REDIS_URL` unset for a run without PostgreSQL or Redis. The API HTTP tests need an ephemeral loopback port.
 
 | Check | Workspace | Single package |
 | --- | --- | --- |
@@ -92,4 +92,12 @@ The API assigns the `User` role with zero permission grants when it handles `POS
 The standard API suite covers public registration and authorization over HTTP with test repositories and cache data. The web suite covers registration and login requests at the Axios boundary and exercises validation, errors, and navigation through the rendered routes.
 
 The [PostgreSQL registration suite](docs/engineering/testing-strategy.md#postgresql-registration-integration) exercises migrations and persistence against a disposable database.
+
+### Authentication sessions and rollout
+
+Access tokens use `JWT_EXPIRES_IN`, which defaults to `10h`. Tokens issued for a device session expire no later than that session's 90-day hard deadline. Sign-out revokes refresh and session restoration for that device. An already-issued access token can still authorize otherwise permitted API requests until its own expiry. Refresh credentials expire after 30 days of inactivity or 90 days from sign-in, whichever comes first.
+
+When a protected write receives an authentication failure, the browser can recover the session and ask the user to submit the change again. Only protected reads are retried automatically. If a refresh response is lost after Redis commits the rotation, the browser uses a newer pair for the same login if available. Otherwise it clears that login and asks the user to sign in. An explicit sign-out already in progress holds the old revocation proof in memory for the bounded request, then discards it. Session clearance leaves no credential for a later background revocation attempt. An unreachable refresh session expires on the server.
+
+Apply the additive user-name migration before starting the updated API. Drain old API instances and their in-flight auth requests before routing auth traffic to the updated instances. Old instances rotate legacy Redis sessions with separate reads and writes, which can race the new atomic exchange and leave a refreshable legacy successor. They cannot refresh the new token format or revoke its device sessions. Send auth traffic to one version at a time, then publish the matching web build. A legacy credential with time remaining can be exchanged once on the updated API. Users whose credentials were exchanged or issued by the new API may need to sign in after an application rollback. Retain the nullable name columns and roll back only to a version with the existing credential and public-registration protections.
 

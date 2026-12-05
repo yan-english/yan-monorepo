@@ -3,7 +3,8 @@ import {useNavigate} from 'react-router-dom';
 import {useSnackbar} from 'notistack';
 import {Box, Button, CircularProgress, Grid, Link, Paper, TextField, Typography,} from '@mui/material';
 import {motion} from 'framer-motion';
-import {useAuthContext} from '../../../provider/AuthProvider';
+import {useAuthContext} from '../../../hooks/useAuth';
+import { authFormError } from '../../../api/authApi';
 import {signInStyles} from "./style";
 
 interface SignInFormData {
@@ -53,8 +54,7 @@ const SignInPage: React.FC = () => {
             enqueueSnackbar('Successfully signed in!', { variant: 'success' });
             navigate('/');
         } catch (error: unknown) {
-            const errorMessage = (error as { response?: { data?: { message?: string } } }).response?.data?.message || 'Sign in failed!';
-            enqueueSnackbar(errorMessage, {
+            enqueueSnackbar(authFormError(error, 'sign-in'), {
                 variant: 'error'
             });
         }

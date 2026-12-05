@@ -19,4 +19,10 @@ export class CreateUserRequestDto {
     enum: ['register'],
   })
   readonly intent?: 'register';
+
+  @ApiPropertyOptional({ maxLength: 100 })
+  readonly firstName?: string;
+
+  @ApiPropertyOptional({ maxLength: 100 })
+  readonly lastName?: string;
 }

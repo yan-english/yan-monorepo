@@ -13,11 +13,10 @@ export interface AuthTokens {
 export interface User {
     id: string;
     email: string;
-    firstName: string;
-    lastName: string;
+    firstName: string | null;
+    lastName: string | null;
 }
 
-export interface SignInResponse {
-    tokens: AuthTokens;
+export interface SignInResponse extends AuthTokens {
     user: User;
 }

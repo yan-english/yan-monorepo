@@ -14,7 +14,8 @@ import {
     Typography,
 } from '@mui/material';
 import {motion} from 'framer-motion';
-import {useAuthContext} from '../../../provider/AuthProvider';
+import {useAuthContext} from '../../../hooks/useAuth';
+import { authFormError } from '../../../api/authApi';
 import {signUpStyles} from './styles';
 import {PasswordStrengthIndicator} from '../../../components/PasswordStrengthIndicator';
 import {validateSignUpForm, ValidationErrors} from "./validatiion";
@@ -69,8 +70,8 @@ const SignUpPage: React.FC = () => {
 
         try {
             await signUp({
-                firstName: formData.firstName,
-                lastName: formData.lastName,
+                firstName: formData.firstName.trim(),
+                lastName: formData.lastName.trim(),
                 email: formData.email,
                 password: formData.password,
             });
@@ -78,8 +79,7 @@ const SignUpPage: React.FC = () => {
             enqueueSnackbar('Successfully registered!', { variant: 'success' });
             navigate('/sign-in');
         } catch (error: unknown) {
-            const errorMessage = (error as { response?: { data?: { message?: string } } }).response?.data?.message || 'Registration failed!';
-            enqueueSnackbar(errorMessage, {
+            enqueueSnackbar(authFormError(error, 'register'), {
                 variant: 'error'
             });
         }

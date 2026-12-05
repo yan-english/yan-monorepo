@@ -1,11 +1,13 @@
 import { LoginRequestDto } from './login.request.dto';
+import { readCredentials } from '../../auth-request';
 
 export class LoginCommand {
   readonly email: string;
   readonly password: string;
 
   constructor(props: LoginRequestDto) {
-    this.email = props.email;
-    this.password = props.password;
+    const { email, password } = readCredentials(props);
+    this.email = email;
+    this.password = password;
   }
 }

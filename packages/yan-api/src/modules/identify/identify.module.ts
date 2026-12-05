@@ -24,9 +24,6 @@ import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { IdentifyDomainService } from './domain/identify.domain-service';
 import { JwtService } from './domain/jwt.service';
-import { CacheModule } from '@nestjs/cache-manager';
-import { RedisClientOptions } from 'redis';
-import { redisStore } from 'cache-manager-redis-store';
 import { GetListRolesHandler } from './application/role/query/get-list-roles/get-list-roles.handler';
 import { GetListRolesHttpController } from './application/role/query/get-list-roles/get-list-roles.http.controller';
 import { GetUserInfoHttpController } from './application/user/query/get-user-info/get-user-info.http.controller';
@@ -37,6 +34,10 @@ import { GetListUsersHttpController } from './application/user/query/get-list-us
 import { GetListUsersHandler } from './application/user/query/get-list-users/get-list-users.handler';
 import { RefreshTokenHttpController } from './application/user/command/refresh-token/refresh-token.http.controller';
 import { RefreshTokenHandler } from './application/user/command/refresh-token/refresh-token.handler';
+import { SignOutHandler } from './application/user/command/sign-out/sign-out.handler';
+import { GetSessionHandler } from './application/user/query/get-session/get-session.handler';
+import { SessionHttpController } from './application/user/session.http.controller';
+import { RefreshSessions } from './infrastructure/refresh-sessions';
 
 const repositories: Provider[] = [
   {
@@ -58,12 +59,14 @@ const commandHandlers: Provider[] = [
   CreateRoleHandler,
   LoginHandler,
   RefreshTokenHandler,
+  SignOutHandler,
 ];
 const queryHandlers: Provider[] = [
   GetListRolesHandler,
   GetUserInfoHandler,
   GetPermissionsHandler,
   GetListUsersHandler,
+  GetSessionHandler,
 ];
 const controllers: Type[] = [
   CreateUserHttpController,
@@ -74,16 +77,12 @@ const controllers: Type[] = [
   GetPermissionsHttpController,
   GetListUsersHttpController,
   RefreshTokenHttpController,
+  SessionHttpController,
 ];
 
 @Module({
   imports: [
     CqrsModule,
-    CacheModule.register(<RedisClientOptions>{
-      store: redisStore,
-      host: 'localhost',
-      port: 6379,
-    }),
     TypeOrmModule.forFeature([
       UserEntity,
       RoleEntity,
@@ -108,6 +107,7 @@ const controllers: Type[] = [
     ...queryHandlers,
     IdentifyDomainService,
     JwtService,
+    RefreshSessions,
   ],
   exports: [JwtService],
 })

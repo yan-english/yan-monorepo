@@ -3,7 +3,7 @@ import {AppBar, Avatar, Box, IconButton, Menu, MenuItem, Toolbar, Typography,} f
 import {Menu as MenuIcon} from '@mui/icons-material';
 import {useNavigate} from 'react-router-dom';
 import {navbarStyles} from "./style";
-import {useAuthContext} from "../../../provider/AuthProvider";
+import { useAuthContext } from '../../../hooks/useAuth';
 
 interface NavbarProps {
     onMenuClick: () => void;
@@ -20,11 +20,6 @@ const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
 
     const handleClose = () => {
         setAnchorEl(null);
-    };
-
-    const handleLogout = async () => {
-        await signOut();
-        navigate('/sign-in');
     };
 
     return (
@@ -46,6 +41,7 @@ const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
 
                 <Box>
                     <IconButton
+                        aria-label="Account"
                         onClick={handleMenu}
                         color="inherit"
                     >
@@ -58,7 +54,7 @@ const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
                         onClick={handleClose}
                     >
                         <MenuItem onClick={() => navigate('/profile')}>Profile</MenuItem>
-                        <MenuItem onClick={handleLogout}>Logout</MenuItem>
+                        <MenuItem onClick={() => void signOut()}>Logout</MenuItem>
                     </Menu>
                 </Box>
             </Toolbar>

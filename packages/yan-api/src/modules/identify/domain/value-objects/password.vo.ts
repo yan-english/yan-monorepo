@@ -1,4 +1,5 @@
 import * as crypto from 'crypto';
+import { BadRequestException } from '@nestjs/common';
 
 export class Password {
   private readonly hashedPassword: string;
@@ -6,7 +7,9 @@ export class Password {
 
   constructor(rawPassword: string, salt?: string) {
     if (!this.validate(rawPassword)) {
-      throw new Error('Invalid password');
+      throw new BadRequestException(
+        'Password does not meet registration requirements',
+      );
     }
     this.salt = salt || this.generateSalt();
     this.hashedPassword = this.hashPassword(rawPassword, this.salt);

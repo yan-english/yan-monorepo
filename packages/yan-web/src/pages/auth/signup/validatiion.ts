@@ -17,15 +17,15 @@ export const validateSignUpForm = (
     // First Name validation
     if (!firstName.trim()) {
         errors.firstName = 'First name is required';
-    } else if (!/^[a-zA-Z]{2,}$/.test(firstName.trim())) {
-        errors.firstName = 'First name must be at least 2 characters and contain only letters';
+    } else if ([...firstName.trim()].length > 100 || /\p{Cc}/u.test(firstName)) {
+        errors.firstName = 'Enter a valid first name of up to 100 characters';
     }
 
     // Last Name validation
     if (!lastName.trim()) {
         errors.lastName = 'Last name is required';
-    } else if (!/^[a-zA-Z]{2,}$/.test(lastName.trim())) {
-        errors.lastName = 'Last name must be at least 2 characters and contain only letters';
+    } else if ([...lastName.trim()].length > 100 || /\p{Cc}/u.test(lastName)) {
+        errors.lastName = 'Enter a valid last name of up to 100 characters';
     }
 
     // Email validation

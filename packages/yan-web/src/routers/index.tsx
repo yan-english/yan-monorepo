@@ -6,6 +6,7 @@ import SignInPage from '../pages/auth/signin';
 import SignUpPage from '../pages/auth/signup';
 import HomePage from '../pages/home';
 import NotFoundPage from '../pages/NotFound';
+import PrivateRoute from './PrivateRoute';
 
 const AppRoutes: React.FC = () => {
     return (
@@ -17,7 +18,7 @@ const AppRoutes: React.FC = () => {
             </Route>
 
             {/* Protected routes */}
-            <Route element={<MainLayout />}>
+            <Route element={<PrivateRoute><MainLayout /></PrivateRoute>}>
                 <Route path="/" element={<HomePage />} />
                 {/*<Route path="/profile" element={<ProfilePage />} />*/}
             </Route>

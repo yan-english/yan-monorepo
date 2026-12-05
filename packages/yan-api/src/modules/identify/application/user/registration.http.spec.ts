@@ -95,6 +95,12 @@ describe('public registration and role administration', () => {
     expect(findRole).toHaveBeenCalledWith(STANDARD_USER_ROLE);
     expect(saveUser).toHaveBeenCalledTimes(1);
     const account: UserEntity = saveUser.mock.calls[0][0];
+    expect(account.firstName).toBe(
+      'firstName' in fields ? fields.firstName : null,
+    );
+    expect(account.lastName).toBe(
+      'lastName' in fields ? fields.lastName : null,
+    );
     expect(account.userRoles.map((link) => link.role.id)).toEqual([
       roleId.getValue(),
     ]);
@@ -127,6 +133,20 @@ describe('public registration and role administration', () => {
       .post('/api/users')
       .send({ ...credentials, intent: 'register' })
       .expect(409, { code: '409', message: 'User already exists', data: null });
+    expect(saveUser).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { firstName: 'Ada' },
+    { firstName: null, lastName: 'Lovelace' },
+    { firstName: ' ', lastName: 'Lovelace' },
+    { firstName: 'a'.repeat(101), lastName: 'Lovelace' },
+    { firstName: 'Ada\n', lastName: 'Lovelace' },
+  ])('rejects invalid names before writing an account', async (names) => {
+    await request(app.getHttpServer())
+      .post('/api/users')
+      .send({ ...credentials, intent: 'register', ...names })
+      .expect(400);
     expect(saveUser).not.toHaveBeenCalled();
   });
 

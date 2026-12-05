@@ -37,15 +37,27 @@ pnpm --filter yan-api run test --runTestsByPath src/modules/identify/application
 
 ### Full-app API smoke test
 
-Run `pnpm --filter yan-api run test:e2e` with disposable PostgreSQL and Redis. Supply the test target explicitly via `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, and `DATABASE_SSL`. Provide a synthetic `JWT_SECRET` generated with `openssl rand -hex 32`. The app connects to Redis on `localhost:6379` and the HTTP listener uses an ephemeral loopback port. The smoke test boots `AppModule` and checks the root greeting. Registration migrations have their own suite, and browser-to-API checks require the running application. [E2E config](../../packages/yan-api/test/jest-e2e.config.ts) · [smoke spec](../../packages/yan-api/test/app.e2e-spec.ts) · [database settings](../../packages/yan-api/src/modules/identify/infrastructure/database/config/db/database.module.ts) · [Redis settings](../../packages/yan-api/src/app.module.ts)
+Run `pnpm --filter yan-api run test:e2e` with disposable PostgreSQL and Redis. Supply the test target explicitly via `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `DATABASE_SSL`, and `REDIS_URL`. Provide a synthetic `JWT_SECRET` generated with `openssl rand -hex 32`. The HTTP listener uses an ephemeral loopback port. The smoke test boots `AppModule` and checks the root greeting. Registration migrations have their own suite, and browser-to-API checks require the running application. [E2E config](../../packages/yan-api/test/jest-e2e.config.ts) · [smoke spec](../../packages/yan-api/test/app.e2e-spec.ts) · [database settings](../../packages/yan-api/src/modules/identify/infrastructure/database/config/db/database.module.ts) · [Redis settings](../../packages/yan-api/src/app.module.ts)
 
 ## Coverage reports
 
-Run `pnpm --filter yan-api run test:cov` and `pnpm --filter yan-web run test:cov`. Reports show statements, branches, functions, and lines across each package's application source and write to that package's ignored `coverage/` directory. Leave the PostgreSQL variable unset to reproduce the fast API coverage report. The full-app smoke test and live browser flow have separate verification. Use the reports to find missed behaviors and apply the risk-based expectations above. Coverage percentages are informational.
+Run `pnpm --filter yan-api run test:cov` and `pnpm --filter yan-web run test:cov`. Reports show statements, branches, functions, and lines across each package's application source and write to that package's ignored `coverage/` directory. Leave both service test variables unset to reproduce the fast API coverage report. The full-app smoke test and live browser flow have separate verification. Use the reports to find missed behaviors and apply the risk-based expectations above. Coverage percentages are informational.
 
 ## Integrated application
 
 Start with a small browser smoke flow against the built web app and a running API with isolated data services. Verify registration, sign-in, a protected route after reload, and sign-out followed by denied access. Use the approved auth contract for exact expectations. Verify token expiry, revocation, and concurrent refresh primarily in focused tests where timing and state are easier to control. Include a direct browser visit to a non-root route in the release-image smoke check.
+
+### Authentication verification
+
+Use an explicitly authorized disposable PostgreSQL database and Redis instance. Run the service-backed tests with `YAN_REGISTRATION_TEST_DATABASE_URL` and `YAN_AUTH_TEST_REDIS_URL` set to those targets. The Redis test connects two clients and cleans up the keys it creates. Leave both variables unset for the service-free suite.
+
+For the retained browser tests, apply migrations to the disposable database and start the built API with those database settings, the disposable `REDIS_URL`, `API_HOST=127.0.0.1`, a synthetic `JWT_SECRET`, and `JWT_EXPIRES_IN=6s`. Serve the built web app with `pnpm --filter yan-web run preview --host 127.0.0.1 --port 5173 --strictPort` so the browser can use `http://localhost:5173`. Run with a locally installed Chrome and an isolated browser profile.
+
+```sh
+YAN_AUTH_E2E=1 pnpm --filter yan-web run test:e2e:auth
+```
+
+The opt-in suite exercises the real browser, API, PostgreSQL, and Redis. It creates synthetic registrations and checks reload, expiry, cross-tab rotation, sign-out, and independent device sessions. Use a fresh disposable environment or clean it up after the run.
 
 ## Verification by change risk
 

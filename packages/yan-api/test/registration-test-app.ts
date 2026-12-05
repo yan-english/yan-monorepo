@@ -11,6 +11,7 @@ import { RoleRepositoryPort } from '../src/modules/identify/application/role/rol
 import { UserRepositoryPort } from '../src/modules/identify/application/user/user.repository.port';
 import { ROLE_REPOSITORY } from '../src/modules/identify/infrastructure/di/role.di-tokens';
 import { USER_REPOSITORY } from '../src/modules/identify/infrastructure/di/user.di-tokens';
+import { RefreshSessions } from '../src/modules/identify/infrastructure/refresh-sessions';
 
 async function loadAppModule() {
   const env = jest.replaceProperty(process, 'env', {
@@ -37,6 +38,7 @@ export async function createRegistrationTestApp(
   users: UserRepositoryPort,
   roles: RoleRepositoryPort,
   cache: Cache,
+  sessions: Partial<RefreshSessions> = {},
 ) {
   const appModule = await loadAppModule();
   const module = await Test.createTestingModule({ imports: [appModule] })
@@ -52,6 +54,8 @@ export async function createRegistrationTestApp(
     .useValue(users)
     .overrideProvider(ROLE_REPOSITORY)
     .useValue(roles)
+    .overrideProvider(RefreshSessions)
+    .useValue(sessions)
     .compile();
 
   const app = module.createNestApplication({ logger: false });
